@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ascii_art_python"
+version = "2.0.0"
+authors = [
+    { name="Guillem Prieur", email="prieurguillem38@gmail.com" },
+]
+description = "A Python library and CLI tool for converting images and videos into ASCII art."
+readme = "README.md"
+requires-python = ">=3.9"
+
+keywords = [
+    "ascii", 
+    "ascii-art", 
+    "image-to-ascii", 
+    "video-to-ascii", 
+    "cli", 
+    "terminal", 
+    "terminal-graphics", 
+    "generator", 
+    "converter"
+]
+
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Terminals",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+dependencies = [
+    "pillow>=10.0.0",
+    "tqdm>=4.65.0",
+    "opencv-python-headless>=4.8.0",
+    "moviepy>=2.0.0",
+    "numpy>=1.24.0",
+    "click>=8.0.0",
+    "importlib_resources; python_version < '3.10'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-mock",
+]
+
+[project.urls]
+"Homepage" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-2"
+"Bug Tracker" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-2/-/issues"
+"Source Code" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-2"
+"Documentation" = "https://guill_prieur.site-prieur.fr/ascii-art-python-2"
+
+[project.scripts]
+aap-export = "ascii_art_python.cli:create_and_export"
+aap-echo = "ascii_art_python.cli:create_and_echo"

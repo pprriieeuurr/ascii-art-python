@@ -1,0 +1,7 @@
+# Exports
+*.mp4
+*.png
+
+# Caches
+*.pyc
+src/ascii_art_python.egg-info/*

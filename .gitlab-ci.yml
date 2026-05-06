@@ -1,0 +1,22 @@
+image: python:3.13-slim
+
+stages:
+  - test
+  - deploy
+
+run_tests:
+  stage: test
+  script:
+    - pip install .[dev]
+    - pytest
+
+pages:
+  stage: deploy
+  script:
+    - pip install mkdocs-material mkdocstrings[python]
+    - mkdocs build -d public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

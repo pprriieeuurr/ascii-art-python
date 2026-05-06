@@ -1,0 +1,20 @@
+site_name: Ascii Art Python
+site_description: Documentation for Ascii Art Python
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+
+nav:
+  - Home: index.md
+  - Getting Started: start.md
+  - Examples: examples.md
+  - Command-Line Interface: cli.md
+  - API reference: api.md
+  - Troubleshooting: troubleshooting.md
