@@ -1,1 +1,1 @@
-recursive-include ascii_art_python/assets/fonts *
+recursive-include src/ascii_art_python/assets/fonts *
