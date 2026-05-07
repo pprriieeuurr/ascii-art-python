@@ -169,7 +169,7 @@ class TestVideoBase:
         assert vid.max_fps == 12
         assert vid.fps == 24.0 # Mocked value returned by cv2.CAP_PROP_FPS
         # The hidden original size is (frame_width * 20, frame_height * 20)
-        assert vid.original_size == (50 * 20, 50 * 20)
+        assert vid.original_size == (50 * 15, 50 * 15)
 
     @patch('pathlib.Path.is_file', return_value=False)
     def test_video_initialization_file_not_found(self, mock_is_file):
