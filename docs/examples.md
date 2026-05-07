@@ -17,7 +17,7 @@ aap-echo -m old_skool my_video.mp4
 ### Example 3: Convert a Video with Sound (New Skool Mode)
 
 ```bash
-aap-export m new_skool my_video.mp4 final_ascii_video
+aap-export -m new_skool my_video.mp4 final_ascii_video
 ```
 
 ## Examples with Python
