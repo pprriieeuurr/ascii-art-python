@@ -447,7 +447,7 @@ class Video:
         image_test = self.cls_image(
             PIL.Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         )
-        self._cached_original_size = (image_test.width * 20, image_test.height * 20)
+        self._cached_original_size = (image_test.width * 15, image_test.height * 15)
 
         original_size = self._cached_original_size
         if height is None and width is None:
@@ -570,19 +570,35 @@ class Video:
         if pathlib.Path.is_file(pathlib.Path(filename + ".mp4")):
             raise ValueError("filename must not exist")
 
+        out_width = self.width * 15
+        out_height = self.height * 15
+        
+        if out_width % 2 != 0:
+            out_width += 1
+        if out_height % 2 != 0:
+            out_height += 1
+
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         out = cv2.VideoWriter(
             filename + ".mp4",
             fourcc,
             self.fps / max(1, int(self.fps / self.max_fps)),
-            (self.width * 20, self.height * 20),
-            False,
+            (out_width, out_height),
+            True,
         )
 
         with self:
             for frame in tqdm(self, "Exporting frames", len(self)):
-                tab = np.array(frame.to_image())
-                out.write(tab)
+                pil_img = frame.to_image(font_size=15)
+                
+                if pil_img.size != (out_width, out_height):
+                    pil_img = pil_img.resize((out_width, out_height))
+                
+                tab = np.array(pil_img)
+                tab_bgr = cv2.cvtColor(tab, cv2.COLOR_GRAY2BGR)
+                
+                out.write(tab_bgr)
+                
         out.release()
 
         if sound:

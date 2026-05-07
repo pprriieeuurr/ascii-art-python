@@ -11,7 +11,7 @@ aap-export -w 300 -h 150 my_image.jpg image_result
 ### Example 2: Play a Video in the Terminal (Old Skool Mode)
 
 ```bash
-aap-echo -w 150 -m old_skool my_video.mp4
+aap-echo -m old_skool my_video.mp4
 ```
 
 ### Example 3: Convert a Video with Sound (New Skool Mode)
@@ -46,7 +46,8 @@ import ascii_art_python as aap
 my_video = aap.old_skool.Video("my_video.mp4", width=150, fps=5)
 
 # Play the animation live in the terminal
-my_video.print_in_terminal()
+aap.tools.clear_terminal()
+my_video.print_in_terminal(aap.tools.clean_print)
 ```
 
 ### Example 3: Convert a Video with Sound (New Skool Mode)

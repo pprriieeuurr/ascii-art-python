@@ -30,7 +30,5 @@ Here are the options:
 
 | Option               | Description                                           |
 |----------------------|-------------------------------------------------------|
-| -w, --width INTEGER  | The number of characters in the width of the output.  |
-| -h, --height INTEGER | The number of characters in the height of the output. |
 | -m, --mode TEXT      | full_mode / old_skool / new_skool                     |
 | --help               | Show help message and exit.                           |
