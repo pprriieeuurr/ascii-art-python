@@ -17,6 +17,7 @@ import numpy as np
 import PIL.Image
 import PIL.ImageDraw
 import PIL.ImageFont
+import PIL.ImageOps
 from moviepy import VideoFileClip
 from tqdm import tqdm
 
@@ -112,7 +113,7 @@ class Image(ABC):
             raise ValueError("height must be a positive integer")
         self._height = value
 
-    def get_backgrounds(self, bg_chars: Union[list[str], None] = None) -> list[str]:
+    def get_backgrounds(self, bg_chars: Union[list[str], None] = None, better: bool = True) -> list[str]:
         """
         Calculates the background ASCII characters based on image luminosity.
 
@@ -139,8 +140,13 @@ class Image(ABC):
             raise ValueError("bg_chars must be a list of strings")
         if not all(len(char) == 1 for char in bg_chars):
             raise ValueError("bg_chars must be a list of strings of length 1")
+        if not isinstance(better, bool):
+            raise TypeError("better must be a bool")
 
         image = self.__source.convert("L").resize((self.width, self.height))
+        if better:
+            image = PIL.ImageOps.autocontrast(image, 1)
+
         conversion_factor = len(bg_chars) / 256
         img_array = np.array(image)
         indices = (img_array * conversion_factor).astype(int)

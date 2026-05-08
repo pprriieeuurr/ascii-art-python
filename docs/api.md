@@ -33,9 +33,11 @@ Manages the conversion and manipulation of a static image into ASCII art. This c
 
 ### Methods
 
-- `get_backgrounds(bg_chars: Union[list[str], None] = None) -> list[str]`
+- `get_backgrounds(bg_chars: Union[list[str], None] = None, better: bool = True) -> list[str]`
     - **Description:** Calculates the background ASCII characters based on image luminosity.
-    - **Parameters:** `bg_chars` is a list of characters ordered by visual density (uses a default list if None).
+    - **Parameters:**
+        - `bg_chars` is a list of characters ordered by visual density (uses a default list if None).
+        - `better` If this is `True`, the program will automatically increase the contrast to improve the final result.
 - `get_edges(edge_chars: Union[list[str], None] = None) -> list[str]`
     - **Description:** Detects image edges and maps them to directional ASCII characters.
     - **Parameters:** `edge_chars` is a list of exactly 4 characters representing edges (vertical, diagonal-up, horizontal, diagonal-down).
