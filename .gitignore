@@ -5,3 +5,4 @@
 # Caches
 *.pyc
 src/ascii_art_python.egg-info/*
+dist/*
