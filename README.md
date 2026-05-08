@@ -68,14 +68,14 @@ aap-echo my_image.jpg -m full_mode
 
 ```bash
 # Export a video to ASCII (.mp4)
-aap-export my_video.mp4 result.mp4 -l 100
+aap-export my_video.mp4 result.mp4 -h 100
 ```
 
 ### 2. Python Usageimport ascii_art_python as aap
 
 ```python
 # Convert an image (Hybrid Mode)
-img = aap.full_mode.Image.from_path("photo.jpg", max_size=50_000)
+img = aap.full_mode.Image.from_path("photo.jpg", width=500)
 print(img)
 ```
 
