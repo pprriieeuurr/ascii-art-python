@@ -409,10 +409,8 @@ class Video:
         if pathlib.Path.is_file(pathlib.Path(output_path)):
             raise ValueError("output_path must not exist")
 
-        with VideoFileClip(source_video_path) as source_video:
+        with VideoFileClip(source_video_path) as source_video, VideoFileClip(target_video_path) as target_video:
             audio = source_video.audio
-
-        with VideoFileClip(target_video_path) as target_video:
             final_video = target_video.with_audio(audio)
 
             final_video.write_videofile(
