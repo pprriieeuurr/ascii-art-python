@@ -354,7 +354,7 @@ class Image(ABC):
 
         return cls(output_image, width=text_width, height=len(content_list) * font_size)
 
-    def export(self, filename: str = "mika_export"):
+    def export(self, filename: str = "mika_export", font_size: int = 15):
         """
         Exports the rendered ASCII image to a PNG file.
 
@@ -368,7 +368,7 @@ class Image(ABC):
             raise TypeError("filename must be a string")
         if pathlib.Path.is_file(pathlib.Path(filename + ".png")):
             raise ValueError("file must not exist")
-        self.to_image().save(f"{filename}.png")
+        self.to_image(font_size = font_size).save(f"{filename}.png")
 
 
 class Video:

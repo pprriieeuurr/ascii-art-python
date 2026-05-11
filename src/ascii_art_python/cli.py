@@ -64,25 +64,32 @@ def _get_media_type_and_module(source_path: str, mode: str) -> Tuple[str, Any]:
 @click.argument("source_path", type=click.Path(exists=True))
 @click.argument("target_filename", type=click.STRING)
 @click.option(
-    "--width", 
-    "-w", 
+    "--width",
+    "-w",
     type=int,
     default=None,
     help="The number of characters in the width of the output."
 )
 @click.option(
-    "--height", 
-    "-h", 
+    "--height",
+    "-h",
     type=int,
     default=None,
     help="The number of characters in the height of the output."
 )
 @click.option(
-    "--mode", 
-    "-m", 
+    "--mode",
+    "-m",
     type=click.Choice(list(MODES.keys())),
     default="full_mode",
     help="The ASCII generation mode to use."
+)
+@click.option(
+    "--fontsize",
+    "-f",
+    type=int,
+    default=12,
+    help="The size of each character in the exported video."
 )
 @click.option(
     "--sound/--no-sound", 
@@ -96,6 +103,7 @@ def create_and_export(
     width: Optional[int],
     height: Optional[int],
     mode: str,
+    fontsize: int,
     sound: bool,
 ) -> None:
     """
@@ -112,17 +120,17 @@ def create_and_export(
 
     if media_type == "image":
         image = module.Image.from_path(source_path, height=height, width=width)
-        image.export(target_filename)
+        image.export(target_filename, font_size=fontsize)
         click.echo("✓ Conversion complete!")
 
     elif media_type == "video":
         video = module.Video(source_path, width=width, height=height)
         click.echo(
             f"Please note: You are about to export a video with the following settings: "
-            f"length=({video.width}, {video.height})"
+            f"length=({video.width}, {video.height}) font_size={fontsize}"
         )
         click.confirm("Do you want to continue?", abort=True)
-        video.export(target_filename, sound=sound)
+        video.export(target_filename, sound=sound, font_size=fontsize)
 
         click.echo("✓ Conversion complete!")
         if sound:
@@ -134,8 +142,8 @@ def create_and_export(
 @click.command()
 @click.argument("source_path", type=click.Path(exists=True))
 @click.option(
-    "--mode", 
-    "-m", 
+    "--mode",
+    "-m",
     type=click.Choice(list(MODES.keys())),
     default="full_mode",
     help="The ASCII generation mode to use."

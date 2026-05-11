@@ -50,9 +50,11 @@ Manages the conversion and manipulation of a static image into ASCII art. This c
     - **Description:** Generates and returns a new Pillow image where the ASCII has been drawn using a specific font size.
 - `get_alternate_lines() -> str`
     - **Description:** Retrieves every other line of the generated ASCII text. Useful for correcting vertical stretching in standard terminals.
-- `export(filename: str = "mika_export") -> None`
+- `export(filename: str = "mika_export", font_size: int = 15) -> None`
     - **Description:** Exports the generated ASCII image to disk in PNG format.
-    - **Parameters:** `filename` is the target file name (without the `.png` extension).
+    - **Parameters:**
+      - `filename` is the target file name (without the `.png` extension).
+      - `font_size` is the size of each character that makes up the image.
 
 ## 2. Class Video
 
