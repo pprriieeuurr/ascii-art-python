@@ -10,7 +10,7 @@ import pathlib
 import sys
 import time
 from abc import ABC, abstractmethod
-from typing import Any, Callable, Union
+from typing import Any, Callable, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -51,8 +51,8 @@ class Image(ABC):
     def __init__(
         self,
         image: PIL.Image.Image,
-        height: Union[int, None] = None,
-        width: Union[int, None] = None,
+        height: Optional[int] = None,
+        width: Optional[int] = None,
     ) -> None:
         """
         Initializes the base Image instance.
@@ -61,10 +61,10 @@ class Image(ABC):
         -----------
         image : PIL.Image.Image
             The source image to be processed.
-        height : Union[int, None]
+        height : Optional[int]
             The target height for the output image. If None, it scales proportionally
             or maintains the original height depending on the width parameter.
-        width : Union[int, None]
+        width : Optional[int]
             The target width for the output image. If None, it scales proportionally
             or maintains the original width depending on the height parameter.
         """
@@ -113,7 +113,7 @@ class Image(ABC):
             raise ValueError("height must be a positive integer")
         self._height = value
 
-    def get_backgrounds(self, bg_chars: Union[list[str], None] = None, better: bool = True) -> list[str]:
+    def get_backgrounds(self, bg_chars: Optional[List[str]] = None, better_contrast: bool = True) -> List[str]:
         """
         Calculates the background ASCII characters based on image luminosity.
 
@@ -122,13 +122,15 @@ class Image(ABC):
 
         Parameters
         -----------
-        bg_chars : Union[list[str], None]
+        bg_chars : Optional[List[str]]
             A list of single characters ordered by visual density. 
             If None, the default background characters are used.
+        better_contrast : bool
+            If True, the program will increase the contrast to improve the result.
 
         Returns
         --------
-        list[str]
+        List[str]
             A list of strings, where each string represents a row of 
             the background ASCII image.
         """
@@ -140,19 +142,22 @@ class Image(ABC):
             raise ValueError("bg_chars must be a list of strings")
         if not all(len(char) == 1 for char in bg_chars):
             raise ValueError("bg_chars must be a list of strings of length 1")
-        if not isinstance(better, bool):
-            raise TypeError("better must be a bool")
+        if not isinstance(better_contrast, bool):
+            raise TypeError("better_contrast must be a bool")
 
         image = self.__source.convert("L").resize((self.width, self.height))
-        if better:
+        if better_contrast:
             image = PIL.ImageOps.autocontrast(image, 1)
 
         conversion_factor = len(bg_chars) / 256
         img_array = np.array(image)
         indices = (img_array * conversion_factor).astype(int)
-        return ["".join(np.array(bg_chars)[row]) for row in indices]
+        np_bg_chars = np.array(bg_chars)
+        return ["".join(np_bg_chars[row]) for row in indices]
 
-    def get_edges(self, edge_chars: Union[list[str], None] = None) -> list[str]:
+    def get_edges(
+        self, edge_chars: Optional[List[str]] = None, color_edges: bool = False
+    ) -> List[str]:
         """
         Detects image edges and maps them to directional ASCII characters.
 
@@ -161,20 +166,24 @@ class Image(ABC):
 
         Parameters
         -----------
-        edge_chars : Union[list[str], None]
+        edge_chars : Optional[List[str]]
             A list of exactly 4 single characters representing vertical, 
             diagonal-up, horizontal, and diagonal-down edges respectively. 
             If None, default edge characters are used.
+        color_edges : bool
+            If True, performs edge detection on LAB color channels to catch 
+            isoluminant edges (better quality but slower). If False, uses 
+            grayscale edge detection (faster, recommended for videos).
 
         Returns
         --------
-        list[str]
+        List[str]
             A list of strings, where each string represents a row of 
             the foreground ASCII edges.
         """
         if edge_chars is None:
             edge_chars = self.DEFAULT_EDGE_CHARS
-        if not (isinstance(edge_chars, list)):
+        if not isinstance(edge_chars, list):
             raise TypeError("edge_chars must be a list")
         if len(edge_chars) != 4:
             raise ValueError("edge_chars must be a list of 4 characters")
@@ -182,33 +191,48 @@ class Image(ABC):
             raise ValueError("edge_chars must be a list of strings")
         if not all(len(char) == 1 for char in edge_chars):
             raise ValueError("edge_chars must be a list of strings of length 1")
+        if not isinstance(color_edges, bool):
+            raise TypeError("color_edges must be a bool")
 
         img_pil = self.__source.convert("RGB").resize((self.width, self.height))
         img_rgb = np.array(img_pil)
-        img_lab = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2LAB)
-        l_chan, a_chan, b_chan = cv2.split(img_lab)
-        edges_l = cv2.Canny(l_chan, 50, 150)
-        edges_a = cv2.Canny(a_chan, 20, 80)
-        edges_b = cv2.Canny(b_chan, 20, 80)
-        edge_mask = (edges_l | edges_a | edges_b) == 255
-        sobel_x = cv2.Sobel(l_chan, cv2.CV_64F, 1, 0)
-        sobel_y = cv2.Sobel(l_chan, cv2.CV_64F, 0, 1)
+
+        if color_edges:
+            img_lab = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2LAB)
+            l_chan, a_chan, b_chan = cv2.split(img_lab)
+            edges_l = cv2.Canny(l_chan, 50, 150)
+            edges_a = cv2.Canny(a_chan, 20, 80)
+            edges_b = cv2.Canny(b_chan, 20, 80)
+            edge_mask = (edges_l | edges_a | edges_b) == 255
+            sobel_target = l_chan
+        else:
+            img_gray = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2GRAY)
+            edges_gray = cv2.Canny(img_gray, 50, 150)
+            edge_mask = edges_gray == 255
+            sobel_target = img_gray
+
+        sobel_x = cv2.Sobel(sobel_target, cv2.CV_64F, 1, 0)
+        sobel_y = cv2.Sobel(sobel_target, cv2.CV_64F, 0, 1)
         angles = np.degrees(np.arctan2(sobel_y, sobel_x)) % 180
+
         char_matrix = np.full((self.height, self.width), " ", dtype=object)
         char_matrix[edge_mask & ((angles >= 67.5) & (angles < 112.5))] = edge_chars[2]
         char_matrix[edge_mask & ((angles >= 22.5) & (angles < 67.5))] = edge_chars[1]
         char_matrix[edge_mask & ((angles >= 112.5) & (angles < 157.5))] = edge_chars[3]
         char_matrix[edge_mask & ((angles < 22.5) | (angles >= 157.5))] = edge_chars[0]
+
         return ["".join(row) for row in char_matrix]
 
     @abstractmethod
-    def to_list(self) -> list[str]:
+    def to_list(self, **kwargs: Any) -> List[str]:
         """
-        Abstract method to convert the image to a list of ASCII strings.
+        An abstract method for converting the image into a list of ASCII strings.
+
+        Accepts additional parameters via kwargs depending on the mode.
 
         Returns
         --------
-        list[str]
+        List[str]
             A list of ASCII strings representing the fully processed image.
         """
 
@@ -260,7 +284,7 @@ class Image(ABC):
 
     @classmethod
     def from_path(
-        cls, path: str, height: Union[int, None] = None, width: Union[int, None] = None
+        cls, path: str, height: Optional[int] = None, width: Optional[int] = None
     ) -> "Image":
         """
         Instantiates an Image object from a file path.
@@ -269,9 +293,9 @@ class Image(ABC):
         -----------
         path : str
             The system path to the image file.
-        height : Union[int, None]
+        height : Optional[int]
             The desired output height.
-        width : Union[int, None]
+        width : Optional[int]
             The desired output width.
 
         Returns
@@ -385,30 +409,28 @@ class Video:
         if pathlib.Path.is_file(pathlib.Path(output_path)):
             raise ValueError("output_path must not exist")
 
-        source_video = VideoFileClip(source_video_path)
-        audio = source_video.audio
-        target_video = VideoFileClip(target_video_path)
+        with VideoFileClip(source_video_path) as source_video:
+            audio = source_video.audio
 
-        final_video = target_video.with_audio(audio)
+        with VideoFileClip(target_video_path) as target_video:
+            final_video = target_video.with_audio(audio)
 
-        final_video.write_videofile(
-            output_path,
-            codec="libx264",
-            audio_codec="aac",
-            fps=target_video.fps,
-            logger=None,
-        )
+            final_video.write_videofile(
+                output_path,
+                codec="libx264",
+                audio_codec="aac",
+                fps=target_video.fps,
+                logger=None,
+            )
 
-        source_video.close()
-        target_video.close()
-        final_video.close()
+            final_video.close()
 
     def __init__(
         self,
         path: str,
         cls_image: type["Image"],
-        width: Union[int, None] = None,
-        height: Union[int, None] = None,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
         fps: int = 10,
     ) -> None:
         """
@@ -421,9 +443,9 @@ class Video:
         cls_image : type[Image]
             The specific Image class (e.g., full_mode.Image) used to process 
             each frame of the video.
-        width : Union[int, None]
+        width : Optional[int]
             The target width for the output frames.
-        height : Union[int, None]
+        height : Optional[int]
             The target height for the output frames.
         fps : int
             The maximum frames per second for processing and exporting.
@@ -451,44 +473,30 @@ class Video:
             raise ValueError("Error: Unable to read video frames to determine size.")
 
         image_test = self.cls_image(
-            PIL.Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+            PIL.Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)),
+            width = width,
+            height = height
         )
-        self._cached_original_size = (image_test.width * 15, image_test.height * 15)
+        self.width = image_test.width
+        self.height = image_test.height
 
-        original_size = self._cached_original_size
-        if height is None and width is None:
-            self.width, self.height = original_size
-        elif height is not None and width is None:
-            self.height = height
-            self.width = int(self.height * original_size[0] / original_size[1])
-        elif height is None and width is not None:
-            self.width = width
-            self.height = int(self.width * original_size[1] / original_size[0])
-        elif height is not None and width is not None:
-            self.height = height
-            self.width = width
-
-        self.__cap = None
+        self._cap = None
         self.__frame_skip = max(1, int(self._cached_fps / self.max_fps))
         self.__frame_count = 0
 
     def __enter__(self):
-        if self.__cap is not None:
-            self.__cap.release()
-        self.__cap = cv2.VideoCapture(self.path)
-        if not self.__cap.isOpened():
+        if self._cap is not None:
+            self._cap.release()
+        self._cap = cv2.VideoCapture(self.path)
+        if not self._cap.isOpened():
             raise ValueError(f"Error: Unable to open the video at '{self.path}'")
         self.__frame_count = 0
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        if self.__cap is not None:
-            self.__cap.release()
-            self.__cap = None
-
-    @property
-    def original_size(self) -> tuple[int, int]:
-        return self._cached_original_size
+        if self._cap is not None:
+            self._cap.release()
+            self._cap = None
 
     @property
     def fps(self) -> float:
@@ -522,26 +530,26 @@ class Video:
         self._height = value
 
     def __iter__(self) -> "Video":
-        if self.__cap is None or not self.__cap.isOpened():
-            self.__cap = cv2.VideoCapture(self.path)
+        if self._cap is None or not self._cap.isOpened():
+            self._cap = cv2.VideoCapture(self.path)
         self.__frame_count = 0
         return self
 
     def __next__(self) -> Any:
-        if self.__cap is None:
+        if self._cap is None:
             raise StopIteration
 
         while True:
-            success, frame = self.__cap.read()
+            success, frame = self._cap.read()
 
             if not success:
-                self.__cap.release()
-                self.__cap = None
+                self._cap.release()
+                self._cap = None
                 raise StopIteration
 
             if self.__frame_count % self.__frame_skip == 0:
                 result_frame = self.cls_image(
-                    PIL.Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)),
+                    PIL.Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)),
                     width=self.width,
                     height=self.height,
                 )
@@ -551,10 +559,10 @@ class Video:
             self.__frame_count += 1
 
     def __del__(self) -> None:
-        if hasattr(self, "_Video__cap") and self.__cap is not None:
-            self.__cap.release()
+        if hasattr(self, "_cap") and self._cap is not None:
+            self._cap.release()
 
-    def export(self, filename: str = "mika_export", sound: bool = False):
+    def export(self, filename: str = "mika_export", sound: bool = False, font_size: int = 12):
         """
         Exports the processed ASCII video to an mp4 file.
 
@@ -575,10 +583,14 @@ class Video:
             raise TypeError("sound must be a bool")
         if pathlib.Path.is_file(pathlib.Path(filename + ".mp4")):
             raise ValueError("filename must not exist")
+        if not isinstance(font_size, int):
+            raise TypeError("font_size must be an int")
+        if font_size <= 0:
+            raise ValueError("font_size must be a positive integer")
 
-        out_width = self.width * 15
-        out_height = self.height * 15
-        
+        out_width = self.width * font_size
+        out_height = self.height * font_size
+
         if out_width % 2 != 0:
             out_width += 1
         if out_height % 2 != 0:
@@ -590,21 +602,20 @@ class Video:
             fourcc,
             self.fps / max(1, int(self.fps / self.max_fps)),
             (out_width, out_height),
-            True,
+            False,
         )
 
         with self:
             for frame in tqdm(self, "Exporting frames", len(self)):
-                pil_img = frame.to_image(font_size=15)
-                
+                pil_img = frame.to_image(font_size = font_size)
+
                 if pil_img.size != (out_width, out_height):
                     pil_img = pil_img.resize((out_width, out_height))
-                
+
                 tab = np.array(pil_img)
-                tab_bgr = cv2.cvtColor(tab, cv2.COLOR_GRAY2BGR)
-                
-                out.write(tab_bgr)
-                
+
+                out.write(tab)
+
         out.release()
 
         if sound:

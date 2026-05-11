@@ -12,13 +12,13 @@ Manages the conversion and manipulation of a static image into ASCII art. This c
 
 ### Constructors and Class Methods
 
-- `Image(image: PIL.Image.Image, height: Union[int, None] = None, width: Union[int, None] = None)`
+- `Image(image: PIL.Image.Image, height: Optional[int] = None, width: Optional[int] = None)`
     - **Description:** Initializes an instance from an image object of the PIL/Pillow library.
     - **Parameters:**
         - `image`: The source image (Pillow object).
         - `height`: The target height of the output image. If None, it is scaled proportionally or keeps the original height depending on the width parameter.
         - `width`: The target width of the output image. If None, it is scaled proportionally or keeps the original width depending on the height parameter.
-- `Image.from_path(path: str, height: Union[int, None] = None, width: Union[int, None] = None) -> Image`
+- `Image.from_path(path: str, height: Optional[int] = None, width: Optional[int] = None) -> Image`
     - **Description:** Convenient class method to instantiate an image directly from a file path.
 - `Image.from_string(content: str, font_size: int = 15) -> Image`
     - **Description:** Class method to instantiate an image directly from a character string (renders the string onto an internal canvas).
@@ -33,15 +33,18 @@ Manages the conversion and manipulation of a static image into ASCII art. This c
 
 ### Methods
 
-- `get_backgrounds(bg_chars: Union[list[str], None] = None, better: bool = True) -> list[str]`
+- `get_backgrounds(bg_chars: Optional[List[str]] = None, better_contrast: bool = True) -> List[str]`
     - **Description:** Calculates the background ASCII characters based on image luminosity.
     - **Parameters:**
         - `bg_chars` is a list of characters ordered by visual density (uses a default list if None).
-        - `better` If this is `True`, the program will automatically increase the contrast to improve the final result.
-- `get_edges(edge_chars: Union[list[str], None] = None) -> list[str]`
+        - `better_contrast` If this is `True`, the program will automatically increase the contrast to improve the final result.
+- `get_edges(edge_chars: Optional[List[str]] = None) -> List[str]`
     - **Description:** Detects image edges and maps them to directional ASCII characters.
-    - **Parameters:** `edge_chars` is a list of exactly 4 characters representing edges (vertical, diagonal-up, horizontal, diagonal-down).
-- `to_list() -> list[str]`
+    - **Parameters:** 
+        - `edge_chars` is a list of exactly 4 characters representing edges (vertical, diagonal-up, horizontal, diagonal-down).
+        - `color_edges` If True, performs edge detection on LAB color channels to catch isoluminant edges (better quality but slower). If False, uses grayscale edge detection (faster, recommended for videos).
+- `to_list(**kwargs: Any) -> List[str]`
+    - **Parameters:** The parameters depend on the module being used. They allow you to add functionality to the function.
     - **Description:** Converts the image into a list of strings (one string per line). Its behavior depends on the module used (`new_skool`, `old_skool`, `full_mode`).
 - `to_image(font_size: int = 20) -> PIL.Image.Image`
     - **Description:** Generates and returns a new Pillow image where the ASCII has been drawn using a specific font size.
@@ -59,7 +62,7 @@ Manages the conversion of a complete video into an ASCII animation. Available in
 
 _(Note: The signature below is the one exposed by the new_skool, old_skool and full_mode modules)_
 
-- `Video(path: str, width: Union[int, None] = None, height: Union[int, None] = None, fps: int = 10)`
+- `Video(path: str, width: Optional[int] = None, height: Optional[int] = None, fps: int = 10)`
     - **Description:** Prepares a video for ASCII processing using the image mode corresponding to the called module.
     - **Parameters:**
         - `path`: Path to the source video.
@@ -70,7 +73,7 @@ _(Note: The signature below is the one exposed by the new_skool, old_skool and f
 ### Properties
 
 - `fps -> float`: Retrieves the native FPS of the source video.
-- `original_size -> tuple[int, int]`: Retrieves the original dimensions of the video.
+- `original_size -> Tuple[int, int]`: Retrieves the original dimensions of the video.
 - `width -> int`: Retrieves or modifies the configured width for the ASCII video.
 - `height -> int`: Retrieves or modifies the configured height for the ASCII video.
 

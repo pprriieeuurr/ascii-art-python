@@ -5,7 +5,7 @@ This module provides classes to process images and videos in full mode,
 combining backgrounds and edges for detailed ASCII representation.
 """
 
-from typing import Union
+from typing import Optional, Any, List
 
 from . import ascii_base
 
@@ -20,20 +20,29 @@ class Image(ascii_base.Image):
     combining background characters and foreground edges.
     """
 
-    def to_list(self) -> list[str]:
+    def to_list(self, better_contrast: bool = True, color_edges: bool = False, **kwargs: Any) -> List[str]:
         """
         Converts the image to a list of ASCII strings.
 
         Combines the background characters and edge characters. If an edge
         character is empty (" "), it uses the corresponding background character.
 
+        Parameters
+        -----------
+        better_contrast : bool
+            If True, the program will increase the contrast to improve the result.
+        color_edges : bool
+            If True, performs edge detection on LAB color channels to catch 
+            isoluminant edges (better quality but slower). If False, uses 
+            grayscale edge detection (faster, recommended for videos).
+
         Returns
         --------
-        list[str]
+        List[str]
             A list of strings where each string represents a row of the ASCII image.
         """
-        backgrounds = self.get_backgrounds()
-        edges = self.get_edges()
+        backgrounds = self.get_backgrounds(better_contrast = better_contrast)
+        edges = self.get_edges(color_edges = color_edges)
         result = [""] * len(edges)
         for i, e in enumerate(edges):
             for j, f in enumerate(e):
@@ -52,8 +61,8 @@ class Video(ascii_base.Video):
     def __init__(
         self,
         path: str,
-        width: Union[int, None] = None,
-        height: Union[int, None] = None,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
         fps: int = 10,
     ) -> None:
         """
@@ -63,9 +72,9 @@ class Video(ascii_base.Video):
         -----------
         path : str
             The file path to the input video.
-        width : Union[int, None]
+        width : Optional[int]
             The desired width of the output video. If None, it is calculated automatically.
-        height : Union[int, None]
+        height : Optional[int]
             The desired height of the output video. If None, it is calculated automatically.
         fps : int
             The frames per second to process the video at (default is 10).

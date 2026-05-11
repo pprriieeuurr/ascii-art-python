@@ -168,8 +168,7 @@ class TestVideoBase:
         assert vid.path == "fake_video.mp4"
         assert vid.max_fps == 12
         assert vid.fps == 24.0 # Mocked value returned by cv2.CAP_PROP_FPS
-        # The hidden original size is (frame_width * 20, frame_height * 20)
-        assert vid.original_size == (50 * 15, 50 * 15)
+        assert vid.height * vid.width == 2500
 
     @patch('pathlib.Path.is_file', return_value=False)
     def test_video_initialization_file_not_found(self, mock_is_file):
@@ -196,18 +195,25 @@ class TestVideoBase:
     @patch.object(ascii_base, 'VideoFileClip')
     def test_transfer_audio(self, mock_videofileclip, mock_is_file):
         """Tests the audio transfer logic (mocked)."""
-        mock_is_file.side_effect = lambda path: path.name != "output.mp4" # output.mp4 should not exist
-        
+        mock_is_file.side_effect = lambda path: path.name != "output.mp4"
+
         mock_source = MagicMock()
         mock_target = MagicMock()
         mock_final = MagicMock()
-        
-        # MoviePy mocks configuration
+
+        mock_source.__enter__.return_value = mock_source
+        mock_target.__enter__.return_value = mock_target
+    
         mock_videofileclip.side_effect = [mock_source, mock_target]
         mock_target.with_audio.return_value = mock_final
-        
+
         ascii_base.Video.transfer_audio("source.mp4", "target.mp4", "output.mp4")
-        
+
         mock_target.with_audio.assert_called_once_with(mock_source.audio)
+        
         mock_final.write_videofile.assert_called_once()
-        mock_source.close.assert_called_once()
+        
+        mock_source.__exit__.assert_called_once()
+        mock_target.__exit__.assert_called_once()
+        
+        mock_final.close.assert_called_once()

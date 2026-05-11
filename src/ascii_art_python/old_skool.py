@@ -5,7 +5,7 @@ This module provides classes to process images and videos in old skool mode,
 relying entirely on foreground edges for the ASCII representation.
 """
 
-from typing import Union
+from typing import Optional, Any, List
 
 from . import ascii_base
 
@@ -20,19 +20,26 @@ class Image(ascii_base.Image):
     using only the edge characters.
     """
 
-    def to_list(self) -> list[str]:
+    def to_list(self, color_edges: bool = False, **kwargs: Any) -> List[str]:
         """
         Converts the image to a list of ASCII strings.
 
         Retrieves and returns only the edge characters representing 
         the image, ignoring backgrounds.
 
+        Parameters
+        -----------
+        color_edges : bool
+            If True, performs edge detection on LAB color channels to catch 
+            isoluminant edges (better quality but slower). If False, uses 
+            grayscale edge detection (faster, recommended for videos).
+
         Returns
         --------
-        list[str]
+        List[str]
             A list of strings where each string represents a row of the ASCII image.
         """
-        return self.get_edges()
+        return self.get_edges(color_edges = color_edges)
 
 
 class Video(ascii_base.Video):
@@ -46,8 +53,8 @@ class Video(ascii_base.Video):
     def __init__(
         self,
         path: str,
-        width: Union[int, None] = None,
-        height: Union[int, None] = None,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
         fps: int = 10,
     ) -> None:
         """
@@ -57,9 +64,9 @@ class Video(ascii_base.Video):
         -----------
         path : str
             The file path to the input video.
-        width : Union[int, None]
+        width : Optional[int]
             The desired width of the output video. If None, it is calculated automatically.
-        height : Union[int, None]
+        height : Optional[int]
             The desired height of the output video. If None, it is calculated automatically.
         fps : int
             The frames per second to process the video at (default is 10).

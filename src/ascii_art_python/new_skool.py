@@ -5,7 +5,7 @@ This module provides classes to process images and videos in new skool mode,
 relying entirely on background characters for the ASCII representation.
 """
 
-from typing import Union
+from typing import Optional, Any, List
 
 from . import ascii_base
 
@@ -20,19 +20,24 @@ class Image(ascii_base.Image):
     using only the background characters.
     """
 
-    def to_list(self) -> list[str]:
+    def to_list(self, better_contrast: bool = True, **kwargs: Any) -> List[str]:
         """
         Converts the image to a list of ASCII strings.
 
         Retrieves and returns only the background characters representing 
         the image, ignoring edges.
 
+        Parameters
+        -----------
+        better_contrast : bool
+            If True, the program will increase the contrast to improve the result.
+
         Returns
         --------
-        list[str]
+        List[str]
             A list of strings where each string represents a row of the ASCII image.
         """
-        return self.get_backgrounds()
+        return self.get_backgrounds(better_contrast = better_contrast)
 
 
 class Video(ascii_base.Video):
@@ -46,8 +51,8 @@ class Video(ascii_base.Video):
     def __init__(
         self,
         path: str,
-        width: Union[int, None] = None,
-        height: Union[int, None] = None,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
         fps: int = 10,
     ) -> None:
         """
@@ -57,9 +62,9 @@ class Video(ascii_base.Video):
         -----------
         path : str
             The file path to the input video.
-        width : Union[int, None]
+        width : Optional[int]
             The desired width of the output video. If None, it is calculated automatically.
-        height : Union[int, None]
+        height : Optional[int]
             The desired height of the output video. If None, it is calculated automatically.
         fps : int
             The frames per second to process the video at (default is 10).
