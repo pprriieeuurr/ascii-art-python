@@ -11,6 +11,7 @@ import sys
 import time
 from abc import ABC, abstractmethod
 from typing import Any, Callable, List, Optional, Tuple
+import multiprocessing
 
 import cv2
 import numpy as np
@@ -370,6 +371,12 @@ class Image(ABC):
             raise ValueError("file must not exist")
         self.to_image(font_size = font_size).save(f"{filename}.png")
 
+def _process_frame_worker(data_tuple: Tuple) -> np.ndarray:
+    frame, out_width, out_height, font_size = data_tuple
+    pil_img = frame.to_image(font_size = font_size)
+    if pil_img.size != (out_width, out_height):
+        pil_img = pil_img.resize((out_width, out_height))
+    return np.array(pil_img)
 
 class Video:
     """
@@ -560,7 +567,7 @@ class Video:
         if hasattr(self, "_cap") and self._cap is not None:
             self._cap.release()
 
-    def export(self, filename: str = "mika_export", sound: bool = False, font_size: int = 12):
+    def export(self, filename: str = "mika_export", sound: bool = False, font_size: int = 12) -> None:
         """
         Exports the processed ASCII video to an mp4 file.
 
@@ -593,7 +600,6 @@ class Video:
             out_width += 1
         if out_height % 2 != 0:
             out_height += 1
-
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         out = cv2.VideoWriter(
             filename + ".mp4",
@@ -604,15 +610,10 @@ class Video:
         )
 
         with self:
-            for frame in tqdm(self, "Exporting frames", len(self)):
-                pil_img = frame.to_image(font_size = font_size)
-
-                if pil_img.size != (out_width, out_height):
-                    pil_img = pil_img.resize((out_width, out_height))
-
-                tab = np.array(pil_img)
-
-                out.write(tab)
+            frame_data_generator = ((frame, out_width, out_height, font_size) for frame in self)
+            with multiprocessing.Pool() as pool:
+                for tab in tqdm(pool.imap(_process_frame_worker, frame_data_generator, chunksize = 20), "Exporting frames", total=len(self)):
+                    out.write(tab)
 
         out.release()
 
@@ -636,11 +637,20 @@ class Video:
         if not callable(func_print):
             raise TypeError("func_print must be a callable")
 
-        time_between = 1 / min(self.fps, self.max_fps)
-        next_sleep = time.time() + time_between
+        actual_frame_skip = max(1, int(self.fps / self.max_fps))
+        effective_fps = self.fps / actual_frame_skip
+
+        frame_duration = 1.0 / effective_fps
 
         with self:
-            for frame in self:
-                time.sleep(max(next_sleep - time.time(), 0))
+            start_time = time.perf_counter()
+
+            for i, frame in enumerate(self):
+                expected_time = start_time + (i * frame_duration)
+
+                sleep_time = expected_time - time.perf_counter()
+
+                if sleep_time > 0:
+                    time.sleep(sleep_time)
+
                 func_print(frame.get_alternate_lines())
-                next_sleep += time_between
