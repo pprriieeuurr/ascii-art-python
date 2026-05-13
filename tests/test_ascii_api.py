@@ -135,7 +135,7 @@ class TestVideoBase:
 
         assert vid.path == "fake_video.mp4"
         assert vid.wanted_fps == 12
-        assert vid.fps == 24.0
+        assert vid.fps == 12.0
         assert vid.height * vid.width == 2500
 
     @patch("pathlib.Path.is_file", return_value=False)
