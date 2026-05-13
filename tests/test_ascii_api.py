@@ -166,7 +166,7 @@ class TestVideoBase:
         vid = full_mode.Video("fake_video.mp4", fps=12)
         
         assert vid.path == "fake_video.mp4"
-        assert vid.max_fps == 12
+        assert vid.wanted_fps == 12
         assert vid.fps == 24.0 # Mocked value returned by cv2.CAP_PROP_FPS
         assert vid.height * vid.width == 2500
 

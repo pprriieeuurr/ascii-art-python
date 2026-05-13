@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ascii_art_python"
-version = "2.2.0"
+version = "3.0.0"
 authors = [
     { name="Guillem Prieur", email="prieurguillem38@gmail.com" },
 ]
@@ -60,10 +60,10 @@ dev = [
 ]
 
 [project.urls]
-"Homepage" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-2"
-"Bug Tracker" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-2/-/issues"
-"Source Code" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-2"
-"Documentation" = "https://guill_prieur.site-prieur.fr/ascii-art-python-2"
+"Homepage" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-3"
+"Bug Tracker" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-3/-/issues"
+"Source Code" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-3"
+"Documentation" = "https://guill_prieur.site-prieur.fr/ascii-art-python-3"
 
 [project.scripts]
 aap-export = "ascii_art_python.cli:create_and_export"

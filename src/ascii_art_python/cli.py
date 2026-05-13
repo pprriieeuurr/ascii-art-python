@@ -11,34 +11,32 @@ from typing import Any, Optional, Tuple
 
 import click
 
-from . import full_mode, new_skool, old_skool
+from .ascii_base import Image, Video
 from .tools import clean_print
 
 MODES = {
-    "full_mode": full_mode,
-    "old_skool": old_skool,
-    "new_skool": new_skool,
+    "full_mode": {"old_skool": True, "new_skool": True},
+    "old_skool": {"old_skool": True, "new_skool": False},
+    "new_skool": {"old_skool": False, "new_skool": True},
 }
 
 
-def _get_media_type_and_module(source_path: str, mode: str) -> Tuple[str, Any]:
+def _get_media_type(source_path: str) -> str:
     """
-    Determines the media type of the source file and retrieves the corresponding module.
+    Determines the media type of the source file.
 
     Parameters
-    -----------
+    ----------
     source_path : str
         The file path to the input media.
-    mode : str
-        The desired ASCII generation mode.
 
     Returns
-    --------
-    Tuple[str, Any]
-        A tuple containing the media type ('image' or 'video') and the associated module.
+    -------
+    str
+        The media type ('image' or 'video').
 
     Raises
-    -------
+    ------
     click.ClickException
         If the media type cannot be determined or the mode is invalid.
     """
@@ -48,17 +46,11 @@ def _get_media_type_and_module(source_path: str, mode: str) -> Tuple[str, Any]:
         raise click.ClickException("Error: Unable to determine the file type (image or video).")
 
     if media_type.startswith("image"):
-        base_type = "image"
+        return "image"
     elif media_type.startswith("video"):
-        base_type = "video"
+        return "video"
     else:
         raise click.ClickException(f"Error: Unsupported media type '{media_type}'.")
-
-    if mode not in MODES:
-        raise click.ClickException(f"Error: Mode '{mode}' is not recognized.")
-
-    return base_type, MODES[mode]
-
 
 @click.command()
 @click.argument("source_path", type=click.Path(exists=True))
@@ -115,22 +107,22 @@ def create_and_export(
     click.echo(f"▶ Converting '{source_path}'...")
     click.echo(f"▶ Settings: length=({width}, {height}), mode={mode}")
 
-    media_type, module = _get_media_type_and_module(source_path, mode)
+    media_type = _get_media_type(source_path)
     click.echo(f"▶ Export type: {media_type}")
 
     if media_type == "image":
-        image = module.Image.from_path(source_path, height=height, width=width)
-        image.export(target_filename, font_size=fontsize)
+        image = Image.from_path(source_path, height=height, width=width)
+        image.export(target_filename, font_size = fontsize, **MODES[mode])
         click.echo("✓ Conversion complete!")
 
     elif media_type == "video":
-        video = module.Video(source_path, width=width, height=height)
+        video = Video(source_path, width=width, height=height)
         click.echo(
             f"Please note: You are about to export a video with the following settings: "
             f"length=({video.width}, {video.height}) font_size={fontsize}"
         )
         click.confirm("Do you want to continue?", abort=True)
-        video.export(target_filename, sound=sound, font_size=fontsize)
+        video.export(target_filename, sound = sound, font_size = fontsize, **MODES[mode])
 
         click.echo("✓ Conversion complete!")
         if sound:
@@ -161,22 +153,22 @@ def create_and_echo(source_path: str, mode: str) -> None:
     click.echo(f"▶ Converting '{source_path}'...")
     click.echo(f"▶ Settings: mode={mode}")
 
-    media_type, module = _get_media_type_and_module(source_path, mode)
+    media_type = _get_media_type(source_path)
     click.echo(f"▶ Echo type: {media_type}")
 
     if media_type == "image":
-        image = module.Image.from_path(source_path, height=max_height)
+        image = Image.from_path(source_path, height=max_height)
         if image.width > max_width:
-            image = module.Image.from_path(source_path, width=max_width)
+            image = Image.from_path(source_path, width=max_width)
 
-        click.echo(image.get_alternate_lines())
+        click.echo(image.to_string(**MODES[mode], one_on_two = True))
         click.echo("✓ Conversion complete!")
 
     elif media_type == "video":
-        video = module.Video(source_path, height=max_height)
+        video = Video(source_path, height=max_height)
         if video.width > max_width:
-            video = module.Video(source_path, width=max_width)
+            video = Video(source_path, width=max_width)
 
         click.clear()
-        video.print_in_terminal(clean_print)
+        video.print_in_terminal(**MODES[mode], func_print = clean_print)
         click.echo("✓ Conversion complete!")
