@@ -1,96 +1,158 @@
 # API Reference
 
-This documentation presents the classes and methods available for ASCII art generation. The API is divided into a base module (`ascii_base`) and three main usage modules that determine the rendering style:
+This documentation presents the classes and methods available for ASCII art generation using the `ascii_art_python` library.
 
-- `new_skool`: Uses only background characters based on luminosity.
-- `old_skool`: Uses only directional characters based on edge detection.
-- `full_mode`: Combines background characters and edges for detailed rendering.
+The old system based on distinct modules (`new_skool`, `old_skool`, `full_mode`) has been replaced by a unified, simplified approach. You can now import the classes directly via:
+
+```python
+import ascii_art_python as aap
+
+# Usage: aap.Image or aap.Video
+```
+
+Rendering modes are now selected at the time of conversion or export using the boolean parameters `old_skool` (rendering via edge detection) and `new_skool` (rendering based on background luminosity).
+
 
 ## 1. Class Image
 
-Manages the conversion and manipulation of a static image into ASCII art. This class is accessible via the `new_skool`, `old_skool`, and `full_mode` modules.
+Manages the conversion and manipulation of a static image into ASCII art.
+
 
 ### Constructors and Class Methods
 
 - `Image(image: PIL.Image.Image, height: Optional[int] = None, width: Optional[int] = None)`
-    - **Description:** Initializes an instance from an image object of the PIL/Pillow library.
-    - **Parameters:**
-        - `image`: The source image (Pillow object).
-        - `height`: The target height of the output image. If None, it is scaled proportionally or keeps the original height depending on the width parameter.
-        - `width`: The target width of the output image. If None, it is scaled proportionally or keeps the original width depending on the height parameter.
-- `Image.from_path(path: str, height: Optional[int] = None, width: Optional[int] = None) -> Image`
-    - **Description:** Convenient class method to instantiate an image directly from a file path.
-- `Image.from_string(content: str, font_size: int = 15) -> Image`
-    - **Description:** Class method to instantiate an image directly from a character string (renders the string onto an internal canvas).
-    - **Parameters:**
-        - `content`: The multi-line string to convert.
-        - `font_size`: The font size used for rendering the text.
+
+  - **Description:** Initializes an instance from a PIL/Pillow image object.
+
+  - **Parameters:**
+
+    - `image`: The source image (Pillow object).
+
+    - `height`: The target height of the output image. If `None`, it is scaled proportionally or keeps the original height depending on the width parameter.
+
+    - `width`: The target width of the output image. If `None`, it is scaled proportionally or keeps the original width depending on the height parameter.
+
+- `Image.from_path(path: str, height: Optional[int] = None, width: Optional[int] = None) -> "Image"`
+
+  - **Description:** Convenient class method to instantiate an image directly from a file path.
+
+- `Image.from_string(content: str, font_size: int = 15) -> "Image"`
+
+  - **Description:** Class method to instantiate an image directly from a character string (renders the string onto an internal canvas).
+
+  - **Parameters:**
+
+    - `content`: The multi-line string to convert.
+
+    - `font_size`: The font size used for rendering the text.
+
 
 ### Properties
 
 - `width -> int`: Retrieves or modifies the image width.
+
 - `height -> int`: Retrieves or modifies the image height.
 
-### Methods
 
-- `get_backgrounds(bg_chars: Optional[List[str]] = None, better_contrast: bool = True) -> List[str]`
-    - **Description:** Calculates the background ASCII characters based on image luminosity.
-    - **Parameters:**
-        - `bg_chars` is a list of characters ordered by visual density (uses a default list if None).
-        - `better_contrast` If this is `True`, the program will automatically increase the contrast to improve the final result.
-- `get_edges(edge_chars: Optional[List[str]] = None) -> List[str]`
-    - **Description:** Detects image edges and maps them to directional ASCII characters.
-    - **Parameters:** 
-        - `edge_chars` is a list of exactly 4 characters representing edges (vertical, diagonal-up, horizontal, diagonal-down).
-        - `color_edges` If True, performs edge detection on LAB color channels to catch isoluminant edges (better quality but slower). If False, uses grayscale edge detection (faster, recommended for videos).
-- `to_list(**kwargs: Any) -> List[str]`
-    - **Parameters:** The parameters depend on the module being used. They allow you to add functionality to the function.
-    - **Description:** Converts the image into a list of strings (one string per line). Its behavior depends on the module used (`new_skool`, `old_skool`, `full_mode`).
-- `to_image(font_size: int = 20) -> PIL.Image.Image`
-    - **Description:** Generates and returns a new Pillow image where the ASCII has been drawn using a specific font size.
-- `get_alternate_lines() -> str`
-    - **Description:** Retrieves every other line of the generated ASCII text. Useful for correcting vertical stretching in standard terminals.
-- `export(filename: str = "mika_export", font_size: int = 15) -> None`
-    - **Description:** Exports the generated ASCII image to disk in PNG format.
-    - **Parameters:**
-      - `filename` is the target file name (without the `.png` extension).
-      - `font_size` is the size of each character that makes up the image.
+### Conversion and Export Methods
+
+All generation and export methods accept the `old_skool` and `new_skool` parameters to define the visual style:
+
+- `old_skool=True, new_skool=False`: Edges only.
+
+- `old_skool=False, new_skool=True`: Background only (luminosity).
+
+- `old_skool=True, new_skool=True`: Full mode (edges + background).
+
+- `to_ndarray(old_skool: bool = True, new_skool: bool = True) -> np.typing.NDArray[np.str_]`
+
+  - **Description:** Converts the image into a 2D NumPy array of characters representing the ASCII art.
+
+- `to_string(old_skool: bool = True, new_skool: bool = True, one_on_two: bool = False) -> str`
+
+  - **Description:** Returns the ASCII image as a formatted string with line breaks.
+
+  - **Parameters:**
+
+    - `one_on_two`: If `True`, keeps only every other line to correct the vertical stretching commonly seen in standard terminals.
+
+- `to_image(old_skool: bool = True, new_skool: bool = True, font_size: int = 20) -> PIL.Image.Image`
+
+  - **Description:** Generates and returns a new Pillow image where the ASCII has been drawn using a specific font size.
+
+  - **Parameters:**
+
+    - `font_size`: The font size to use when drawing the characters.
+
+- `export(filename: str = "mika_export", font_size: int = 15, old_skool: bool = True, new_skool: bool = True) -> None`
+
+  - **Description:** Exports the generated ASCII image to disk in PNG format.
+
+  - **Parameters:**
+
+    - `filename`: The target file name (without the `.png` extension).
+
+    - `font_size`: The size of each character making up the image.
+
 
 ## 2. Class Video
 
-Manages the conversion of a complete video into an ASCII animation. Available in `new_skool`, `old_skool`, and `full_mode`.
+Manages the conversion of a complete video into an ASCII animation. The class implements magic methods to act as an iterator (`for frame in video:`), allowing you to retrieve each frame as an `Image` object.
+
 
 ### Constructor
 
-_(Note: The signature below is the one exposed by the new_skool, old_skool and full_mode modules)_
+- `Video(path: str, width: Optional[int] = None, height: Optional[int] = None, wanted_fps: int = 10)`
 
-- `Video(path: str, width: Optional[int] = None, height: Optional[int] = None, fps: int = 10)`
-    - **Description:** Prepares a video for ASCII processing using the image mode corresponding to the called module.
-    - **Parameters:**
-        - `path`: Path to the source video.
-        - `width`: Target width of output frames (calculated automatically if `None`).
-        `height`: Target height of output frames (calculated automatically if `None`).
-        - `fps`: Maximum frames per second for processing and export (default: 10).
+  - **Description:** Prepares a video for ASCII processing by extracting frames via OpenCV.
+
+  - **Parameters:**
+
+    - `path`: Path to the source video.
+
+    - `width`: Target width of output frames (calculated automatically if `None`).
+
+    - `height`: Target height of output frames (calculated automatically if `None`).
+
+    - `wanted_fps`: The desired frames per second for processing and export (default: 10).
+
 
 ### Properties
 
-- `fps -> float`: Retrieves the native FPS of the source video.
-- `original_size -> Tuple[int, int]`: Retrieves the original dimensions of the video.
-- `width -> int`: Retrieves or modifies the configured width for the ASCII video.
-- `height -> int`: Retrieves or modifies the configured height for the ASCII video.
+- `fps -> float`: Retrieves the effective frames per second of the ASCII video (based on the native framerate and the `wanted_fps`).
+
+- `width -> int`: Retrieves or modifies the configured width for the ASCII video frames.
+
+- `height -> int`: Retrieves or modifies the configured height for the ASCII video frames.
+
 
 ### Methods
 
-- `export(filename: str = "mika_export", sound: bool = False) -> None`
-    - **Description:** Exports the processed video in `.mp4` format (mp4v codec).
-    - **Parameters:**
-        - `filename`: The target file name (without extension).
-        - `sound`: If `True`, extracts audio from the source and adds it to the final exported video.
-- `print_in_terminal(func_print: Callable[[str], None] = print) -> None`
-    - **Description:** Plays the source video as an ASCII animation directly in the console, respecting the framerate limit (fps). Uses `get_alternate_lines()` to correct the display ratio.
-    - **Parameters:** `func_print` is the function used to display the strings (the native Python print function by default).
+- `export(filename: str, sound: bool = False, font_size: int = 12, old_skool: bool = True, new_skool: bool = True) -> None`
+
+  - **Description:** Exports the processed video in `.mp4` format (mp4v codec). The export handles multiprocessing to optimize rendering speed.
+
+  - **Parameters:**
+
+    - `filename`: The target file name (without the `.mp4` extension).
+
+    - `sound`: If `True`, extracts audio from the source and adds it to the final exported video.
+
+    - `font_size`: The font size used for rendering the frames.
+
+    - `old_skool` / `new_skool`: Defines the ASCII rendering style (see Image class).
+
+- `print_in_terminal(old_skool: bool = True, new_skool: bool = True, func_print: Callable[[str], None] = print) -> None`
+
+  - **Description:** Plays the source video as an ASCII animation directly in the console, respecting the framerate limit. Automatically uses every other line to correct the display ratio.
+
+  - **Parameters:** - `func_print`: The function used to display the strings (defaults to Python's built-in `print` function).
+
+    - `old_skool` / `new_skool`: Defines the ASCII rendering style.
+
 
 ### Static Methods
 
 - `Video.transfer_audio(source_video_path: str, target_video_path: str, output_path: str) -> None`
-- **Description:** Extracts the audio track from `source_video_path` and applies it to `target_video_path` to generate a new video file `output_path`.
+
+  - **Description:** Extracts the audio track from `source_video_path` and overlays it onto `target_video_path` (usually the silent generated ASCII video) to create a new combined video file at `output_path`.

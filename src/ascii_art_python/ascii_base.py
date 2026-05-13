@@ -6,11 +6,11 @@ shared functionality such as edge detection, background quantization, and
 file I/O operations for the different ASCII generation modes.
 """
 
+import multiprocessing
 import pathlib
 import sys
 import time
 from typing import Callable, Optional, Tuple
-import multiprocessing
 
 import cv2
 import numpy as np
@@ -31,7 +31,11 @@ __all__ = ["Image", "Video"]
 
 class Image:
     """
-    TODO
+    Base class representing an image for ASCII conversion.
+
+    This class handles a single image, computing background quantization
+    and edge detection to generate an ASCII representation. It supports
+    exporting to NumPy arrays, strings, or rendering back into a PIL Image.
     """
 
     SQUARE_FONT = resources.files("ascii_art_python.assets.fonts").joinpath(
@@ -42,10 +46,9 @@ class Image:
     )
 
     DEFAULT_BG_CHARS = np.array(
-        ["@", "$", "&", "#", "{", "*", "(", "=", ";", ":", ".", " "],
-        dtype='U1'
+        ["@", "$", "&", "#", "{", "*", "(", "=", ";", ":", ".", " "], dtype="U1"
     )
-    DEFAULT_EDGE_CHARS = np.array(["|", "/", "-", "\\"], dtype='U1')
+    DEFAULT_EDGE_CHARS = np.array(["|", "/", "-", "\\"], dtype="U1")
 
     def __init__(
         self,
@@ -54,7 +57,18 @@ class Image:
         width: Optional[int] = None,
     ) -> None:
         """
-        TODO
+        Initializes an Image instance.
+
+        Parameters
+        ----------
+        image : PIL.Image.Image
+            The source PIL Image object to be converted.
+        height : Optional[int]
+            The desired output height in characters. If None, it is calculated
+            to maintain the aspect ratio based on the width, or defaults to the original height.
+        width : Optional[int]
+            The desired output width in characters. If None, it is calculated
+            to maintain the aspect ratio based on the height, or defaults to the original width.
         """
         if not isinstance(image, PIL.Image.Image):
             raise TypeError("image must be a PIL.Image.Image object")
@@ -65,14 +79,10 @@ class Image:
             self.width, self.height = self._source.size
         elif height is not None and width is None:
             self.height = height
-            self.width = int(
-                self.height * self._source.size[0] / self._source.size[1]
-            )
+            self.width = int(self.height * self._source.size[0] / self._source.size[1])
         elif height is None and width is not None:
             self.width = width
-            self.height = int(
-                self.width * self._source.size[1] / self._source.size[0]
-            )
+            self.height = int(self.width * self._source.size[1] / self._source.size[0])
         elif height is not None and width is not None:
             self.height = height
             self.width = width
@@ -80,7 +90,7 @@ class Image:
     @property
     def width(self) -> int:
         """
-        TODO
+        The width of the ASCII representation in characters.
         """
         return self._width
 
@@ -95,7 +105,7 @@ class Image:
     @property
     def height(self) -> int:
         """
-        TODO
+        The height of the ASCII representation in characters.
         """
         return self._height
 
@@ -120,7 +130,9 @@ class Image:
         return mapped.astype(np.uint8)
 
     def _get_chars_background(
-        self, chars: Optional[np.typing.NDArray[np.str_]] = None, better_contrast: bool = True
+        self,
+        chars: Optional[np.typing.NDArray[np.str_]] = None,
+        better_contrast: bool = True,
     ) -> np.typing.NDArray[np.str_]:
         if chars is None:
             chars = self.DEFAULT_BG_CHARS
@@ -142,7 +154,7 @@ class Image:
         sobel_y = cv2.Sobel(img_gray, cv2.CV_64F, 0, 1)
         angles = np.degrees(np.arctan2(sobel_y, sobel_x)) % 180
 
-        char_matrix = np.full((self.height, self.width), " ", dtype = "U1")
+        char_matrix = np.full((self.height, self.width), " ", dtype="U1")
         char_matrix[edge_mask & ((angles >= 67.5) & (angles < 112.5))] = chars[2]
         char_matrix[edge_mask & ((angles >= 22.5) & (angles < 67.5))] = chars[1]
         char_matrix[edge_mask & ((angles >= 112.5) & (angles < 157.5))] = chars[3]
@@ -154,18 +166,32 @@ class Image:
         self, old_skool: bool = True, new_skool: bool = True
     ) -> np.typing.NDArray[np.str_]:
         """
-        TODO
+        Converts the processed image into a NumPy array of characters.
+
+        Parameters
+        ----------
+        old_skool : bool
+            If True, applies edge detection to render outlines using edge characters.
+        new_skool : bool
+            If True, applies background quantization to render shades using background characters.
+
+        Returns
+        -------
+        np.typing.NDArray[np.str_]
+            A 2D NumPy array containing the ASCII characters.
         """
         if not isinstance(old_skool, bool):
             raise TypeError("old_skool must be a bool")
         if not isinstance(new_skool, bool):
             raise TypeError("new_skool must be a bool")
 
-        ret = np.full((self.height, self.width), " ", dtype = "U1")
+        ret = np.full((self.height, self.width), " ", dtype="U1")
         if old_skool:
             ret = np.where(ret == " ", self._get_edges(), ret)
         if new_skool:
-            ret = np.where(ret == " ", self._get_chars_background(better_contrast = True), ret)
+            ret = np.where(
+                ret == " ", self._get_chars_background(better_contrast=True), ret
+            )
         return ret
 
     def to_image(
@@ -176,9 +202,12 @@ class Image:
 
         Parameters
         ----------
+        old_skool : bool
+            If True, includes edge characters in the output.
+        new_skool : bool
+            If True, includes background characters in the output.
         font_size : int
             The size of the font to use when drawing the characters (default is 20).
-        TODO
 
         Returns
         -------
@@ -204,18 +233,36 @@ class Image:
         self, old_skool: bool = True, new_skool: bool = True, one_on_two: bool = False
     ) -> str:
         """
-        TODO
+        Converts the image into a multi-line ASCII string.
+
+        Parameters
+        ----------
+        old_skool : bool
+            If True, includes edge characters in the output.
+        new_skool : bool
+            If True, includes background characters in the output.
+        one_on_two : bool
+            If True, halves the height of the output by taking every other line.
+            Useful for displaying in standard terminal environments where characters
+            are usually twice as tall as they are wide.
+
+        Returns
+        -------
+        str
+            The ASCII representation of the image as a single multi-line string.
         """
         if one_on_two:
             original_height = self.height
             self.height //= 2
-        ret = "\n".join(["".join(line) for line in self.to_ndarray(old_skool, new_skool)])
+        ret = "\n".join(
+            ["".join(line) for line in self.to_ndarray(old_skool, new_skool)]
+        )
         if one_on_two:
             self.height = original_height
         return ret
 
     def __str__(self) -> str:
-        return self.to_string(one_on_two = True)
+        return self.to_string(one_on_two=True)
 
     @classmethod
     def from_path(
@@ -249,7 +296,7 @@ class Image:
         """
         Instantiates an Image object directly from a text string.
 
-        Renders the provided string onto an internal canvas to be processed 
+        Renders the provided string onto an internal canvas to be processed
         as an image object.
 
         Parameters
@@ -291,8 +338,10 @@ class Image:
 
     def export(
         self,
-        filename: str = "mika_export", font_size: int = 15,
-        old_skool: bool = True, new_skool: bool = True
+        filename: str = "mika_export",
+        font_size: int = 15,
+        old_skool: bool = True,
+        new_skool: bool = True,
     ) -> None:
         """
         Exports the rendered ASCII image to a PNG file.
@@ -302,29 +351,38 @@ class Image:
         filename : str
             The base name of the file to save (without the .png extension).
             Default is "mika_export".
-        TODO
+        font_size : int
+            The font size used for rendering the string to the image (default is 15).
+        old_skool : bool
+            If True, includes edge characters in the output.
+        new_skool : bool
+            If True, includes background characters in the output.
         """
         if not isinstance(filename, str):
             raise TypeError("filename must be a string")
         if pathlib.Path.is_file(pathlib.Path(filename + ".png")):
             raise ValueError("file must not exist")
         self.to_image(
-            font_size = font_size, old_skool = old_skool, new_skool = new_skool
+            font_size=font_size, old_skool=old_skool, new_skool=new_skool
         ).save(f"{filename}.png")
+
 
 def _process_frame_worker(data_tuple: Tuple) -> np.ndarray:
     frame, out_width, out_height, font_size, old_skool, new_skool = data_tuple
-    pil_img = frame.to_image(font_size = font_size, old_skool = old_skool, new_skool = new_skool)
+    pil_img = frame.to_image(
+        font_size=font_size, old_skool=old_skool, new_skool=new_skool
+    )
     if pil_img.size != (out_width, out_height):
         pil_img = pil_img.resize((out_width, out_height))
     return np.array(pil_img)
+
 
 class Video:
     """
     Base class representing a video for ASCII conversion.
 
-    Handles frame-by-frame extraction via OpenCV, processes frames using 
-    the provided Image class format, and allows exporting or playing 
+    Handles frame-by-frame extraction via OpenCV, processes frames using
+    the provided Image class format, and allows exporting or playing
     the result in the terminal.
     """
 
@@ -357,7 +415,10 @@ class Video:
         if pathlib.Path.is_file(pathlib.Path(output_path)):
             raise ValueError("output_path must not exist")
 
-        with VideoFileClip(source_video_path) as source_video, VideoFileClip(target_video_path) as target_video:
+        with (
+            VideoFileClip(source_video_path) as source_video,
+            VideoFileClip(target_video_path) as target_video,
+        ):
             audio = source_video.audio
             final_video = target_video.with_audio(audio)
 
@@ -415,8 +476,8 @@ class Video:
 
         image_test = Image(
             PIL.Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)),
-            width = width,
-            height = height
+            width=width,
+            height=height,
         )
         self.width = image_test.width
         self.height = image_test.height
@@ -442,7 +503,7 @@ class Video:
     @property
     def fps(self) -> float:
         """
-        TODO
+        The effective frames per second (FPS) of the processed video.
         """
         return self._cached_fps / max(1, int(self._cached_fps / self.wanted_fps))
 
@@ -452,7 +513,7 @@ class Video:
     @property
     def width(self) -> int:
         """
-        TODO
+        The target width of the video frames in characters.
         """
         return self._width
 
@@ -467,7 +528,7 @@ class Video:
     @property
     def height(self) -> int:
         """
-        TODO
+        The target height of the video frames in characters.
         """
         return self._height
 
@@ -514,8 +575,11 @@ class Video:
 
     def export(
         self,
-        filename: str, sound: bool = False, font_size: int = 12,
-        old_skool: bool = True, new_skool: bool = True
+        filename: str,
+        sound: bool = False,
+        font_size: int = 12,
+        old_skool: bool = True,
+        new_skool: bool = True,
     ) -> None:
         """
         Exports the processed ASCII video to an mp4 file.
@@ -528,8 +592,14 @@ class Video:
         filename : str
             The base name for the exported video file (without .mp4 extension).
         sound : bool
-            If True, extracts the audio from the source video and adds it 
+            If True, extracts the audio from the source video and adds it
             to the generated ASCII video.
+        font_size : int
+            The font size used when rendering frames into images.
+        old_skool : bool
+            If True, includes edge characters in the output.
+        new_skool : bool
+            If True, includes background characters in the output.
         """
         if not isinstance(filename, str):
             raise TypeError("filename must be a string")
@@ -560,13 +630,16 @@ class Video:
 
         with self:
             frame_data_generator = (
-                (frame, out_width, out_height, font_size, old_skool, new_skool) for frame in self
+                (frame, out_width, out_height, font_size, old_skool, new_skool)
+                for frame in self
             )
             with multiprocessing.Pool() as pool:
                 for tab in tqdm(
-                    pool.imap(_process_frame_worker, frame_data_generator, chunksize = 20),
+                    pool.imap(
+                        _process_frame_worker, frame_data_generator, chunksize=20
+                    ),
                     "Exporting frames",
-                    total=len(self)
+                    total=len(self),
                 ):
                     out.write(tab)
 
@@ -577,18 +650,25 @@ class Video:
             self.transfer_audio(self.path, filename + ".mp4", filename + "_audio.mp4")
 
     def print_in_terminal(
-        self, old_skool: bool = True, new_skool: bool = True, func_print: Callable[[str], None] = print
+        self,
+        old_skool: bool = True,
+        new_skool: bool = True,
+        func_print: Callable[[str], None] = print,
     ) -> None:
         """
         Plays the ASCII video directly within the terminal output.
 
-        Uses the provided print function to render alternating lines of 
+        Uses the provided print function to render alternating lines of
         each frame to avoid excessive vertical stretching in standard terminals.
 
         Parameters
         ----------
+        old_skool : bool
+            If True, includes edge characters in the output.
+        new_skool : bool
+            If True, includes background characters in the output.
         func_print : Callable[[str], None]
-            The print function used to output the text strings. Defaults to 
+            The print function used to output the text strings. Defaults to
             the built-in Python print function.
         """
         if not callable(func_print):
@@ -607,4 +687,4 @@ class Video:
                 if sleep_time > 0:
                     time.sleep(sleep_time)
 
-                func_print(frame.to_string(old_skool, new_skool, one_on_two = True))
+                func_print(frame.to_string(old_skool, new_skool, one_on_two=True))
