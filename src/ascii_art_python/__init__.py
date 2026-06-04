@@ -1,5 +1,5 @@
 """
-Module from https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-2
+Module from https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-3
 """
 __version__ = "3.0.0"
 from .ascii_base import Image, Video

@@ -7,7 +7,7 @@ from image and video files.
 
 import mimetypes
 import shutil
-from typing import Any, Optional, Tuple
+from typing import Optional
 
 import click
 

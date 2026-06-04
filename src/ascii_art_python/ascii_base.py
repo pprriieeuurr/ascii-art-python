@@ -288,7 +288,7 @@ class Image:
         if not isinstance(path, str):
             raise TypeError("path must be a string")
         if not pathlib.Path.is_file(pathlib.Path(path)):
-            raise ValueError("path must be a valid file path")
+            raise FileNotFoundError("path must be a valid file path")
         return cls(PIL.Image.open(path), height, width)
 
     @classmethod
@@ -361,7 +361,7 @@ class Image:
         if not isinstance(filename, str):
             raise TypeError("filename must be a string")
         if pathlib.Path.is_file(pathlib.Path(filename + ".png")):
-            raise ValueError("file must not exist")
+            raise FileExistsError("file must not exist")
         self.to_image(
             font_size=font_size, old_skool=old_skool, new_skool=new_skool
         ).save(f"{filename}.png")
@@ -409,11 +409,11 @@ class Video:
         if not isinstance(output_path, str):
             raise TypeError("output_path must be a string")
         if not pathlib.Path.is_file(pathlib.Path(source_video_path)):
-            raise ValueError("source_video_path must be a valid file path")
+            raise FileNotFoundError("source_video_path must be a valid file path")
         if not pathlib.Path.is_file(pathlib.Path(target_video_path)):
-            raise ValueError("target_video_path must be a valid file path")
+            raise FileNotFoundError("target_video_path must be a valid file path")
         if pathlib.Path.is_file(pathlib.Path(output_path)):
-            raise ValueError("output_path must not exist")
+            raise FileExistsError("output_path must not exist")
 
         with (
             VideoFileClip(source_video_path) as source_video,
@@ -454,8 +454,10 @@ class Video:
             The wanted frames per second for processing and exporting.
         """
         if not pathlib.Path.is_file(pathlib.Path(path)):
-            raise ValueError("path must be a valid file path")
-        if not isinstance(wanted_fps, int) or wanted_fps <= 0:
+            raise FileNotFoundError("path must be a valid file path")
+        if not isinstance(wanted_fps, int):
+            raise TypeError("wanted_fps must be a positive integer")
+        if wanted_fps <= 0:
             raise ValueError("wanted_fps must be a positive integer")
 
         self.path = path
@@ -580,6 +582,7 @@ class Video:
         font_size: int = 12,
         old_skool: bool = True,
         new_skool: bool = True,
+        multicore: bool = True
     ) -> None:
         """
         Exports the processed ASCII video to an mp4 file.
@@ -606,7 +609,7 @@ class Video:
         if not isinstance(sound, bool):
             raise TypeError("sound must be a bool")
         if pathlib.Path.is_file(pathlib.Path(filename + ".mp4")):
-            raise ValueError("filename must not exist")
+            raise FileExistsError("filename must not exist")
         if not isinstance(font_size, int):
             raise TypeError("font_size must be an int")
         if font_size <= 0:
@@ -633,15 +636,23 @@ class Video:
                 (frame, out_width, out_height, font_size, old_skool, new_skool)
                 for frame in self
             )
-            with multiprocessing.Pool() as pool:
+            if multicore:
+                with multiprocessing.Pool() as pool:
+                    for tab in tqdm(
+                        pool.imap(
+                            _process_frame_worker, frame_data_generator, chunksize = 20
+                        ),
+                        "Exporting frames",
+                        total=len(self),
+                    ):
+                        out.write(tab)
+            else:
                 for tab in tqdm(
-                    pool.imap(
-                        _process_frame_worker, frame_data_generator, chunksize=20
-                    ),
+                    frame_data_generator,
                     "Exporting frames",
                     total=len(self),
                 ):
-                    out.write(tab)
+                    out.write(_process_frame_worker(tab))
 
         out.release()
 
