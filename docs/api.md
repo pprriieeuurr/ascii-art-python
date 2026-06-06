@@ -49,6 +49,8 @@ Manages the conversion and manipulation of a static image into ASCII art.
 
 ### Properties
 
+_Note:_ Method `Image.fit_terminal() -> None` automatically adjusts the size based on the device.
+
 - `width -> int`: Retrieves or modifies the image width.
 
 - `height -> int`: Retrieves or modifies the image height.

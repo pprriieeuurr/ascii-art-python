@@ -35,7 +35,7 @@ aap-echo my_image.jpg
 The `-m` (or `--mode`) option forces the `old_skool` style.
 
 ```bash
-aap-echo my_video.mp4 -m old_skool
+aap-echo "https://www.youtube.com/watch?v=dQw4w9WgXcQ" -m old_skool
 ```
 
 

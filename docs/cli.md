@@ -5,7 +5,7 @@
 Here is the command and its parameters:
 
 ```bash
-aap-export [OPTIONS] SOURCE_PATH TARGET_FILENAME
+aap-export [OPTIONS] SOURCE_URI TARGET_FILENAME
 ```
 
 Here are the options:
@@ -24,7 +24,7 @@ Here are the options:
 Here is the command and its parameters:
 
 ```bash
-aap-echo [OPTIONS] SOURCE_PATH
+aap-echo [OPTIONS] SOURCE_URI
 ```
 
 Here are the options:

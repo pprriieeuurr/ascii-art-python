@@ -125,21 +125,32 @@ video.export(filename="my_ascii_video", sound=True, old_skool=True, new_skool=Tr
 ```
 
 
-## Requirements
+## Prerequisites
 
-- Python 3.9+
+This program requires `ffmpeg` to process videos. Before using this script, make sure to install it on your system:
 
-- `opencv-python`
+- macOS:
+  ```bash
+  brew install ffmpeg
+  ```
 
-- `numpy`
+- Windows:
+  ```powershell
+  winget install ffmpeg
+  # or
+  choco install ffmpeg
+  ```
 
-- `Pillow`
+- Linux (Debian/Ubuntu):
+  ```bash
+  sudo apt update && sudo apt install ffmpeg
+  ```
 
-- `moviepy`
-
-- `click`
-
-- `tqdm`
+- Linux (Fedora/Arch):
+  ```bash
+  sudo dnf install ffmpeg   # Fedora
+  sudo pacman -S ffmpeg     # Arch Linux
+  ```
 
 
 ## License

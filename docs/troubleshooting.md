@@ -1,5 +1,32 @@
 # Troubleshooting
 
+## About ffmpeg
+
+This program requires `ffmpeg` to process videos. Before using this script, make sure to install it on your system:
+
+- macOS:
+  ```bash
+  brew install ffmpeg
+  ```
+
+- Windows:
+  ```powershell
+  winget install ffmpeg
+  # or
+  choco install ffmpeg
+  ```
+
+- Linux (Debian/Ubuntu):
+  ```bash
+  sudo apt update && sudo apt install ffmpeg
+  ```
+
+- Linux (Fedora/Arch):
+  ```bash
+  sudo dnf install ffmpeg   # Fedora
+  sudo pacman -S ffmpeg     # Arch Linux
+  ```
+
 ## Important Note Regarding OpenCV Dependencies
 
 This project uses **`opencv-python-headless`** for background image processing. 
