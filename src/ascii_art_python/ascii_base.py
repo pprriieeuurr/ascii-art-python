@@ -11,6 +11,7 @@ import pathlib
 import sys
 import time
 from typing import Callable, Optional, Tuple
+import shutil
 
 import cv2
 import numpy as np
@@ -18,16 +19,31 @@ import PIL.Image
 import PIL.ImageDraw
 import PIL.ImageFont
 import PIL.ImageOps
-from moviepy import VideoFileClip
+
 from tqdm import tqdm
+
+if sys.version_info >= (3, 9):
+    from moviepy import VideoFileClip
 
 if sys.version_info < (3, 10):
     import importlib_resources as resources
 else:
     from importlib import resources
 
+from ._compat import SOUNDADD_COMPATIBILITY, CURRENT_VERSION, CompatibilityError
+
 __all__ = ["Image", "Video"]
 
+def _fit_terminal_by_ratio(original_ratio: float) -> Tuple[int, int]:
+    terminal_size = shutil.get_terminal_size()
+    terminal_ratio = terminal_size.columns / (terminal_size.lines * 2)
+    if original_ratio > terminal_ratio:
+        width = terminal_size[0]
+        height = int(width / original_ratio)
+    else:
+        height = terminal_size[1] * 2
+        width = int(height * original_ratio)
+    return width, height
 
 class Image:
     """
@@ -116,6 +132,9 @@ class Image:
         if value < 0:
             raise ValueError("height must be a positive integer")
         self._height = value
+
+    def fit_terminal(self) -> None:
+        self.width, self.height = _fit_terminal_by_ratio(self.width / self.height)
 
     def _get_background_values(
         self, nb_chars: int, better_contrast: bool = True
@@ -402,6 +421,11 @@ class Video:
         output_path : str
             The file path where the final combined video will be saved.
         """
+        if not SOUNDADD_COMPATIBILITY:
+            raise CompatibilityError(
+                f"Unsupported version: You are using Python {CURRENT_VERSION.major}.{CURRENT_VERSION.minor}."
+                "This method requires a Python version higher than or equal to 3.9."
+            )
         if not isinstance(source_video_path, str):
             raise TypeError("source_video_path must be a string")
         if not isinstance(target_video_path, str):
@@ -481,12 +505,20 @@ class Video:
             width=width,
             height=height,
         )
+        self._original_size = (image_test.width, image_test.height)
+
         self.width = image_test.width
         self.height = image_test.height
 
         self._cap = None
         self._frame_skip = max(1, int(self._cached_fps / self.wanted_fps))
         self._frame_count = 0
+
+    def fit_terminal(self) -> None:
+        """
+        TODO
+        """
+        self.width, self.height = _fit_terminal_by_ratio(self._original_size[0] / self._original_size[1])
 
     def __enter__(self):
         if self._cap is not None:
@@ -553,7 +585,7 @@ class Video:
             raise StopIteration
 
         while True:
-            success, frame = self._cap.read()
+            success = self._cap.grab()
 
             if not success:
                 self._cap.release()
@@ -561,6 +593,11 @@ class Video:
                 raise StopIteration
 
             if self._frame_count % self._frame_skip == 0:
+                success_retrieve, frame = self._cap.retrieve()
+                if not success_retrieve:
+                    self._cap.release()
+                    self._cap = None
+                    raise StopIteration
                 result_frame = Image(
                     PIL.Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)),
                     width=self.width,
@@ -604,6 +641,11 @@ class Video:
         new_skool : bool
             If True, includes background characters in the output.
         """
+        if sound and not SOUNDADD_COMPATIBILITY:
+            raise CompatibilityError(
+                f"Unsupported version: You are using Python {CURRENT_VERSION.major}.{CURRENT_VERSION.minor}."
+                "This method with the sound parameter set to True requires a Python version higher than or equal to 3.9."
+            )
         if not isinstance(filename, str):
             raise TypeError("filename must be a string")
         if not isinstance(sound, bool):
@@ -665,6 +707,7 @@ class Video:
         old_skool: bool = True,
         new_skool: bool = True,
         func_print: Callable[[str], None] = print,
+        auto_fit: bool = True,
     ) -> None:
         """
         Plays the ASCII video directly within the terminal output.
@@ -681,21 +724,26 @@ class Video:
         func_print : Callable[[str], None]
             The print function used to output the text strings. Defaults to
             the built-in Python print function.
+        TODO
         """
         if not callable(func_print):
             raise TypeError("func_print must be a callable")
-
+        if not isinstance(auto_fit, bool):
+            raise TypeError("auto_fit must be a bool")
         frame_duration = 1.0 / self.fps
-
+        if auto_fit:
+            self.fit_terminal()
         with self:
             start_time = time.perf_counter()
-
             for i, frame in enumerate(self):
                 expected_time = start_time + (i * frame_duration)
-
                 sleep_time = expected_time - time.perf_counter()
-
+                if sleep_time < 0:
+                    continue
+                if auto_fit and sleep_time > 0:
+                    self.fit_terminal()
+                    sleep_time = expected_time - time.perf_counter()
                 if sleep_time > 0:
                     time.sleep(sleep_time)
-
+                frame.DEFAULT_BG_CHARS = frame.DEFAULT_BG_CHARS[::-1]
                 func_print(frame.to_string(old_skool, new_skool, one_on_two=True))

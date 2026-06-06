@@ -8,11 +8,11 @@ from image and video files.
 import mimetypes
 import shutil
 from typing import Optional
+import os
 
 import click
 
-from .ascii_base import Image, Video
-from .tools import clean_print
+from . import Image, Video, tools
 
 MODES = {
     "full_mode": {"old_skool": True, "new_skool": True},
@@ -33,13 +33,22 @@ def _get_media_type(source_path: str) -> str:
     Returns
     -------
     str
-        The media type ('image' or 'video').
+        TODO
 
     Raises
     ------
     click.ClickException
         If the media type cannot be determined or the mode is invalid.
+    TODO
     """
+    if not isinstance(source_path, str):
+        raise click.ClickException("Error: 'source_path' must be a string.")
+    if not (os.path.isfile(source_path) or tools.youtube.is_url(source_path)):
+        raise click.ClickException("Error: 'source_path' must be a valid file path.") # TODO
+
+    if tools.youtube.is_url(source_path):
+        return "youtube"
+
     media_type, _ = mimetypes.guess_type(source_path)
 
     if media_type is None:
@@ -53,14 +62,14 @@ def _get_media_type(source_path: str) -> str:
         raise click.ClickException(f"Error: Unsupported media type '{media_type}'.")
 
 @click.command()
-@click.argument("source_path", type=click.Path(exists=True))
+@click.argument("source_path", type=click.STRING)
 @click.argument("target_filename", type=click.STRING)
 @click.option(
     "--width",
     "-w",
     type=int,
     default=None,
-    help="The number of characters in the width of the output."
+    help="The number of characters in the width of the output."  # TODO
 )
 @click.option(
     "--height",
@@ -130,9 +139,25 @@ def create_and_export(
         else:
             click.echo(f"✓ Your file is available here: {target_filename}.mp4")
 
+    elif media_type == "youtube":
+        click.echo(
+            f"Please note: You are about to download and export a video with the following settings: "
+            f"height=({height if height is not None else 144}) font_size={fontsize}"
+        )
+        click.confirm("Do you want to continue?", abort=True)
+        if height is None:
+            tools.youtube.export(source_path, target_filename, sound = sound)
+        else:
+            tools.youtube.export(source_path, target_filename, height, sound)
+        click.echo("✓ Conversion complete!")
+        if sound:
+            click.echo(f"✓ Your file is available here: {target_filename}_audio.mp4")
+        else:
+            click.echo(f"✓ Your file is available here: {target_filename}.mp4")
+
 
 @click.command()
-@click.argument("source_path", type=click.Path(exists=True))
+@click.argument("source_path", type=click.STRING)
 @click.option(
     "--mode",
     "-m",
@@ -147,8 +172,6 @@ def create_and_echo(source_path: str, mode: str) -> None:
     Processes the input file located at SOURCE_PATH and outputs the result
     directly to the standard output.
     """
-    max_width, max_height = shutil.get_terminal_size()
-    max_height *= 2
 
     click.echo(f"▶ Converting '{source_path}'...")
     click.echo(f"▶ Settings: mode={mode}")
@@ -157,18 +180,19 @@ def create_and_echo(source_path: str, mode: str) -> None:
     click.echo(f"▶ Echo type: {media_type}")
 
     if media_type == "image":
-        image = Image.from_path(source_path, height=max_height)
-        if image.width > max_width:
-            image = Image.from_path(source_path, width=max_width)
+        image = Image.from_path(source_path)
 
         click.echo(image.to_string(**MODES[mode], one_on_two = True))
         click.echo("✓ Conversion complete!")
 
     elif media_type == "video":
-        video = Video(source_path, height=max_height)
-        if video.width > max_width:
-            video = Video(source_path, width=max_width)
+        video = Video(source_path, wanted_fps = 10)
 
         click.clear()
-        video.print_in_terminal(**MODES[mode], func_print = clean_print)
+        video.print_in_terminal(**MODES[mode], func_print = tools.terminal.clean_print)
+        click.echo("✓ Conversion complete!")
+
+    elif media_type == "youtube":
+        click.clear()
+        tools.youtube.echo(source_path, **MODES[mode], func_print = tools.terminal.clean_print)
         click.echo("✓ Conversion complete!")
