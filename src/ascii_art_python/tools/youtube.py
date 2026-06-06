@@ -37,6 +37,7 @@ def download(url: str, max_height: int = 144, target_folder: str = ".", target_f
     """
     ydl_opts = {
         "format": f"bestvideo[height<={max_height}]+bestaudio/best[height<={max_height}]",
+        "format_sort": ["codec:h264"],
         "outtmpl": os.path.join(
             target_folder,
             target_filename
