@@ -13,6 +13,7 @@ import os
 import click
 
 from . import Image, Video, tools
+from ._compat import YOUTUBEDL_COMPATIBILITY
 
 MODES = {
     "full_mode": {"old_skool": True, "new_skool": True},
@@ -43,10 +44,10 @@ def _get_media_type(source_path: str) -> str:
     """
     if not isinstance(source_path, str):
         raise click.ClickException("Error: 'source_path' must be a string.")
-    if not (os.path.isfile(source_path) or tools.youtube.is_url(source_path)):
+    if not (os.path.isfile(source_path) or (YOUTUBEDL_COMPATIBILITY and tools.youtube.is_url(source_path))):
         raise click.ClickException("Error: 'source_path' must be a valid file path.") # TODO
 
-    if tools.youtube.is_url(source_path):
+    if YOUTUBEDL_COMPATIBILITY and tools.youtube.is_url(source_path):
         return "youtube"
 
     media_type, _ = mimetypes.guess_type(source_path)
