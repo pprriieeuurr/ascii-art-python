@@ -34,18 +34,17 @@ def _get_media_type(source_path: str) -> str:
     Returns
     -------
     str
-        The type of media ("image", "video", or "YouTube")
+        The type of media ("image", "video", or "youtube")
 
     Raises
     ------
     click.ClickException
         If the media type cannot be determined or the mode is invalid.
-    TODO
     """
     if not isinstance(source_path, str):
         raise click.ClickException("Error: 'source_path' must be a string.")
     if not (os.path.isfile(source_path) or (YOUTUBEDL_COMPATIBILITY and tools.youtube.is_url(source_path))):
-        raise click.ClickException("Error: 'source_path' must be a valid file path.") # TODO
+        raise click.ClickException("Error: 'source_path' must be a valid file path or YouTube URL.")
 
     if YOUTUBEDL_COMPATIBILITY and tools.youtube.is_url(source_path):
         return "youtube"
@@ -70,7 +69,7 @@ def _get_media_type(source_path: str) -> str:
     "-w",
     type=int,
     default=None,
-    help="The number of characters in the width of the output."  # TODO
+    help="The number of characters in the width of the output."
 )
 @click.option(
     "--height",
@@ -143,8 +142,15 @@ def create_and_export(
     elif media_type == "youtube":
         click.echo(
             f"Please note: You are about to download and export a video with the following settings: "
-            f"height=({height if height is not None else 144}) font_size={fontsize}"
+            
         )
+        if height is not None:
+            f"height={height} font_size={fontsize}"
+        elif width is not None:
+            f"width={width} font_size={fontsize}"
+        else:
+            f"height=144 font_size={fontsize}"
+
         click.confirm("Do you want to continue?", abort=True)
         if height is None:
             tools.youtube.export(source_uri, target_filename, sound = sound)

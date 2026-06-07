@@ -121,6 +121,8 @@ Manages the conversion of a complete video into an ASCII animation. The class im
 
 ### Properties
 
+_Note:_ Method `Image.fit_terminal() -> None` automatically adjusts the size based on the device.
+
 - `fps -> float`: Retrieves the effective frames per second of the ASCII video (based on the native framerate and the `wanted_fps`).
 
 - `width -> int`: Retrieves or modifies the configured width for the ASCII video frames.
@@ -144,17 +146,23 @@ Manages the conversion of a complete video into an ASCII animation. The class im
 
     - `old_skool` / `new_skool`: Defines the ASCII rendering style (see Image class).
 
-- `print_in_terminal(old_skool: bool = True, new_skool: bool = True, func_print: Callable[[str], None] = print) -> None`
+- `print_in_terminal(old_skool: bool = True, new_skool: bool = True, func_print: Callable[[str], None] = print, auto_fit: bool = True) -> None`
 
   - **Description:** Plays the source video as an ASCII animation directly in the console, respecting the framerate limit. Automatically uses every other line to correct the display ratio.
 
-  - **Parameters:** - `func_print`: The function used to display the strings (defaults to Python's built-in `print` function).
+  - **Parameters:**
+
+    - `func_print`: The function used to display the strings (defaults to Python's built-in `print` function).
 
     - `old_skool` / `new_skool`: Defines the ASCII rendering style.
+
+    - `auto_fit` : If True, the video will be automatically resized to fit the terminal perfectly.
 
 
 ### Static Methods
 
 - `Video.transfer_audio(source_video_path: str, target_video_path: str, output_path: str) -> None`
+
+  - **Note:** This feature is only available in Python 3.9 and later.
 
   - **Description:** Extracts the audio track from `source_video_path` and overlays it onto `target_video_path` (usually the silent generated ASCII video) to create a new combined video file at `output_path`.

@@ -1,5 +1,5 @@
 import os
-from typing import Callable
+from typing import Callable, Optional
 import tempfile
 import yt_dlp
 import shutil
@@ -31,10 +31,15 @@ def min_height(height: int) -> int:
             return quality
     return qualities[-1]
 
-def download(url: str, max_height: int = 144, target_folder: str = ".", target_filename: str = "video.mp4") -> str:
+def download(url: str, max_width: Optional[int] = None, max_height: Optional[int] = None, target_folder: str = ".", target_filename: str = "video.mp4") -> str:
     """
     TODO
     """
+    if max_height is None:
+        if max_width is not None:
+            max_height = max_width * (9 / 16)
+        else:
+            max_height = 144
     ydl_opts = {
         "format": f"bestvideo[height<={max_height}]+bestaudio/best[height<={max_height}]",
         "format_sort": ["codec:h264"],

@@ -1,9 +1,9 @@
 """
-Base module providing the core abstract classes for ASCII art generation.
+A core module providing the essential classes for generating ASCII art.
 
-This module contains the foundational Image and Video classes, implementing
-shared functionality such as edge detection, background quantization, and
-file I/O operations for the different ASCII generation modes.
+This module contains the Image and Video classes, which implement
+all the necessary features, such as edge detection, background quantification, and
+file I/O operations for the various ASCII generation modes.
 """
 
 import multiprocessing
@@ -47,7 +47,7 @@ def _fit_terminal_by_ratio(original_ratio: float) -> Tuple[int, int]:
 
 class Image:
     """
-    Base class representing an image for ASCII conversion.
+    Class representing an image for ASCII conversion.
 
     This class handles a single image, computing background quantization
     and edge detection to generate an ASCII representation. It supports
@@ -111,7 +111,7 @@ class Image:
         return self._width
 
     @width.setter
-    def width(self, value: int):
+    def width(self, value: int) -> None:
         if not isinstance(value, int):
             raise TypeError("width must be an int")
         if value < 0:
@@ -126,7 +126,7 @@ class Image:
         return self._height
 
     @height.setter
-    def height(self, value: int):
+    def height(self, value: int) -> None:
         if not isinstance(value, int):
             raise TypeError("height must be an int")
         if value < 0:
@@ -134,6 +134,9 @@ class Image:
         self._height = value
 
     def fit_terminal(self) -> None:
+        """
+        Resize the image so that it fits perfectly on the terminal when printed.
+        """
         self.width, self.height = _fit_terminal_by_ratio(self.width / self.height)
 
     def _get_background_values(
@@ -515,7 +518,7 @@ class Video:
 
     def fit_terminal(self) -> None:
         """
-        TODO
+        Resize the video so that it fits perfectly on the terminal when printed.
         """
         self.width, self.height = _fit_terminal_by_ratio(self._original_size[0] / self._original_size[1])
 
@@ -723,7 +726,9 @@ class Video:
         func_print : Callable[[str], None]
             The print function used to output the text strings. Defaults to
             the built-in Python print function.
-        TODO
+        auto_fit : bool
+            If True, the video will be automatically resized to fit the
+            terminal perfectly.
         """
         if not callable(func_print):
             raise TypeError("func_print must be a callable")

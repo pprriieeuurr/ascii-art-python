@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ascii_art_python"
-version = "3.0.0b4"
+version = "3.0.0b5"
 authors = [
     { name="Guillem Prieur", email="prieurguillem38@gmail.com" },
 ]
