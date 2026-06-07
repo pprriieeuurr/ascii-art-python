@@ -23,7 +23,17 @@ def is_url(url):
 
 def min_height(height: int) -> int:
     """
-    TODO
+    Select the YouTube quality that most closely matches your desired setting.
+
+    Parameters
+    ----------
+    height : int
+        The desired height.
+
+    Returns
+    -------
+    int
+        The closest YouTube video quality (rounded up).
     """
     qualities = [144, 240, 360, 480, 720, 1080, 1440, 2160]
     for quality in qualities:
@@ -31,15 +41,26 @@ def min_height(height: int) -> int:
             return quality
     return qualities[-1]
 
-def download(url: str, max_width: Optional[int] = None, max_height: Optional[int] = None, target_folder: str = ".", target_filename: str = "video.mp4") -> str:
+def download(url: str, max_height: int = 144, target_folder: str = ".", target_filename: str = "video.mp4") -> str:
     """
-    TODO
+    Download a YouTube video
+
+    Parameters
+    ----------
+    url : str
+        The URL of the YouTube video.
+    max_height : int
+        The maximum height of the video.
+    target_folder : str
+        The folder to save the video.
+    target_filename : str
+        The name of the video file.
+
+    Returns
+    -------
+    str
+        The path to the downloaded video.
     """
-    if max_height is None:
-        if max_width is not None:
-            max_height = max_width * (9 / 16)
-        else:
-            max_height = 144
     ydl_opts = {
         "format": f"bestvideo[height<={max_height}]+bestaudio/best[height<={max_height}]",
         "format_sort": ["codec:h264"],
@@ -55,19 +76,51 @@ def download(url: str, max_width: Optional[int] = None, max_height: Optional[int
         ydl.download([url])
     return os.path.join(target_folder, target_filename)
 
-def export(yt_url: str, export_filename: str = "youtube_video", height: int = 144, sound: bool = True): # TODO
+def export(
+    yt_url: str,
+    export_filename: str = "youtube_video",
+    height: Optional[int] = None, width: Optional[int] = None,
+    new_skool: bool = True, old_skool: bool = True,
+    sound: bool = True
+) -> None:
     """
-    TODO
+    Download and export a YouTube video
+
+    Parameters
+    ----------
+    yt_url : str
+        The URL of the YouTube video.
+    export_filename : str
+        The name of the exported video file.
+    height : Optional[int]
+        The height of the video.
+    width : Optional[int]
+        The width of the video.
+    sound : bool
+        If True, export the video with audio
     """
     with tempfile.TemporaryDirectory() as temp_folder:
         Video(
-            download(yt_url, min_height(height), temp_folder),
-            height = height
+            download(yt_url, min_height(height if height is not None else 240), temp_folder),
+            height = height,
+            width = width
         ).export(export_filename, sound = sound)
 
 def echo(yt_url: str, old_skool: bool = True, new_skool: bool = True, func_print: Callable[[str], None] = print):
     """
-    TODO
+    Download and print in terminal a YouTube video.
+
+    Parameters
+    ----------
+    yt_url : str
+        The URL of the YouTube video.
+    old_skool : bool
+        If True, includes edge characters in the output.
+    new_skool : bool
+        If True, includes background characters in the output.
+    func_print : Callable[[str], None]
+        The function to use for printing.
+        Default is print.
     """
     with tempfile.TemporaryDirectory() as temp_folder:
         max_width, max_height = shutil.get_terminal_size()

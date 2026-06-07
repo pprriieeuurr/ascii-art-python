@@ -1,5 +1,5 @@
 """
-TODO
+Contains the tools used in the library.
 """
 import sys
 

@@ -140,22 +140,14 @@ def create_and_export(
             click.echo(f"✓ Your file is available here: {target_filename}.mp4")
 
     elif media_type == "youtube":
+        if height is None and width is None:
+            height = 100
         click.echo(
             f"Please note: You are about to download and export a video with the following settings: "
-            
+            f"size=({width}, {height}) font_size={fontsize}"
         )
-        if height is not None:
-            f"height={height} font_size={fontsize}"
-        elif width is not None:
-            f"width={width} font_size={fontsize}"
-        else:
-            f"height=144 font_size={fontsize}"
-
         click.confirm("Do you want to continue?", abort=True)
-        if height is None:
-            tools.youtube.export(source_uri, target_filename, sound = sound)
-        else:
-            tools.youtube.export(source_uri, target_filename, height, sound)
+        tools.youtube.export(source_uri, target_filename, height, width, **MODES[mode], sound = sound)
         click.echo("✓ Conversion complete!")
         if sound:
             click.echo(f"✓ Your file is available here: {target_filename}_audio.mp4")
