@@ -46,7 +46,7 @@ Below is an example of an image featuring the Python logo:
 
 And below, an example of a video featuring Nyan Cat:
 
-![Example with the Nyan Cat video played.](https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-3/-/raw/main/docs/example.gif)
+![Example with the Nyan Cat video played.](https://raw.githubusercontent.com/pprriieeuurr/ascii-art-python/main/docs/example.gif)
 
 
 ## Features

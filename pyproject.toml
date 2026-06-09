@@ -62,9 +62,9 @@ dev = [
 ]
 
 [project.urls]
-"Homepage" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-3"
-"Bug Tracker" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-3/-/issues"
-"Source Code" = "https://gitlab.pprriieeuurr.fr/guill_prieur/ascii-art-python-3"
+"Homepage" = "https://github.com/pprriieeuurr/ascii-art-python"
+"Bug Tracker" = "https://github.com/pprriieeuurr/ascii-art-python/issues"
+"Source Code" = "https://github.com/pprriieeuurr/ascii-art-python"
 "Documentation" = "https://guill_prieur.site-prieur.fr/ascii-art-python-3"
 
 [project.scripts]
