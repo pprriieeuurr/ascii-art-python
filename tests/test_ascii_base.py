@@ -43,7 +43,7 @@ class TestImage:
         def test_from_string_returns_size(self):
             image = Image.from_string("Hello, world!", font_size = 12)
             font = PIL.ImageFont.truetype(Image.MONOSPACE_FONT, 12)
-            assert image.width == font.getlength("Hello, world!")
+            assert image.width == int(font.getlength("Hello, world!"))
             assert image.height == 12
 
         def test_from_string_errors(self):
